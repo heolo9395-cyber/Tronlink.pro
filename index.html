@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>TronLink pro</title>
-  <meta name="theme-color" content="#1c55f5" />
+  <title>TronLink 钱包模拟器</title>
+  <meta name="theme-color" content="#ffffff" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="TronLink" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
@@ -17,29 +17,22 @@
   <style>
     :root {
       --tron-blue: #1c55f5;
-      --tron-navy: #0c1f5e;
       --tron-bg: #f4f6fb;
     }
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     body {
       margin: 0;
       padding: 0;
-      background: var(--tron-bg);
-      color: #0f172a;
+      background: #ffffff;
+      color: #111827;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
-    .tron-card-gradient {
-      background: linear-gradient(135deg, #1b54f5 0%, #0e2d9c 55%, #091b5c 100%);
+    @media (min-width: 640px) {
+      body { background: var(--tron-bg); }
     }
-    .blur-word {
-      filter: blur(5px);
-      user-select: none;
-    }
-    .safe-bottom {
-      padding-bottom: max(12px, env(safe-area-inset-bottom));
-    }
-    /* 隐藏滚动条但保留滚动功能 */
+    .blur-word { filter: blur(5px); user-select: none; }
+    .safe-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     /* 弹窗动画 */
@@ -55,31 +48,64 @@
     @media (min-width: 640px) {
       .modal-sheet { animation: fadeIn 0.2s ease-out; }
     }
+    /* 能量/带宽斜切进度条 */
+    .resource-bar-wrap {
+      display: flex;
+      gap: 6px;
+      height: 6px;
+      width: 100%;
+    }
+    .resource-track-left {
+      flex: 1;
+      background: #e1e3fe;
+      border-radius: 99px 0 0 99px;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+      overflow: hidden;
+    }
+    .resource-track-right {
+      flex: 1;
+      background: #e2f5d3;
+      border-radius: 0 99px 99px 0;
+      clip-path: polygon(4px 0, 100% 0, 100% 100%, 0 100%);
+      overflow: hidden;
+      display: flex;
+      justify-content: flex-end;
+    }
+    /* 悬浮底部导航阴影 */
+    .floating-nav-shadow {
+      box-shadow: 0 6px 28px rgba(15, 23, 42, 0.08), 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+    /* 扫码线动画 */
+    @keyframes scanLine {
+      0%, 100% { top: 8%; }
+      50% { top: 88%; }
+    }
+    .scan-line { animation: scanLine 2.2s ease-in-out infinite; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- 全局提示 Toast -->
-  <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-2.5 rounded-xl bg-slate-900/90 text-white text-sm font-medium shadow-xl backdrop-blur-sm transition-all">
+  <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-[120] hidden px-4 py-2.5 rounded-xl bg-slate-900/90 text-white text-sm font-medium shadow-xl backdrop-blur-sm transition-all whitespace-nowrap">
     <span id="toast-msg">提示信息</span>
   </div>
 
-  <!-- 主内容容器：手机端 100% 铺满，桌面端居中宽屏舒适展示 -->
-  <div id="app" class="w-full max-w-3xl mx-auto flex-1 flex flex-col min-h-screen bg-white sm:bg-transparent">
+  <!-- 主内容容器：手机端 100% 铺满，桌面端居中手机比例展示 -->
+  <div id="app" class="w-full max-w-lg mx-auto flex-1 flex flex-col min-h-screen bg-white sm:my-4 sm:min-h-[calc(100vh-2rem)] sm:rounded-[32px] sm:shadow-xl sm:border sm:border-slate-200/70 sm:overflow-hidden relative">
 
     <!-- ==================== 1. 欢迎页（无钱包时显示） ==================== -->
-    <section id="view-welcome" class="hidden flex-1 flex flex-col justify-between p-6 sm:p-10 bg-white sm:my-8 sm:rounded-3xl sm:shadow-sm">
-      <div class="flex flex-col items-center text-center mt-10 sm:mt-16">
-        <img src="./icon-192.png" alt="TronLink" class="w-20 h-20 rounded-3xl shadow-lg shadow-blue-500/25 mb-6 object-cover" />
+    <section id="view-welcome" class="hidden flex-1 flex flex-col justify-between p-6 sm:p-10 bg-white">
+      <div class="flex flex-col items-center text-center mt-14">
+        <img src="./icon-192.png" alt="TronLink" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22><rect width=%2280%22 height=%2280%22 rx=%2222%22 fill=%22%231c55f5%22/><path d=%22M20 22l40 8-22 32-18-40zm6 6l12 26 14-20-26-6z%22 fill=%22%23fff%22/></svg>'" class="w-20 h-20 rounded-3xl shadow-lg shadow-blue-500/25 mb-6 object-cover" />
         <h1 class="text-3xl font-bold tracking-tight text-slate-900">TronLink</h1>
-        <p class="text-slate-500 mt-2 text-sm sm:text-base">安全、专业、区块链波场 TRON 冷钱包</p>
+        <p class="text-slate-500 mt-2 text-sm">安全、专业、高仿真的波场 TRON 钱包模拟器</p>
         <div class="mt-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-medium">
-          <i class="fa-solid fa-flask"></i> 前端区块链· 真实链上资产
+          <i class="fa-solid fa-flask"></i> 纯前端本地模拟环境 · 非真实链上资产
         </div>
       </div>
 
-      <div class="space-y-3 mt-12 mb-4 max-w-md w-full mx-auto">
-        <button onclick="openCreateFlow()" class="w-full py-3.5 rounded-2xl bg-[#1c55f5] hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-base shadow-md shadow-blue-500/25 transition">
+      <div class="space-y-3 mt-12 mb-4 w-full">
+        <button onclick="openCreateFlow('view-welcome')" class="w-full py-3.5 rounded-2xl bg-[#1c55f5] hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-base shadow-md shadow-blue-500/25 transition">
           创建新钱包
         </button>
         <button onclick="openImportModal()" class="w-full py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-semibold text-base transition">
@@ -89,31 +115,129 @@
       </div>
     </section>
 
-    <!-- ==================== 2. 创建钱包 - 步骤一：设置名称与密码 ==================== -->
-    <section id="view-create-step1" class="hidden flex-1 flex flex-col bg-white sm:my-6 sm:rounded-3xl sm:shadow-sm overflow-hidden">
-      <header class="flex items-center justify-between px-4 py-4 border-b border-slate-100">
-        <button onclick="goBackFromCreate()" class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-700">
-          <i class="fa-solid fa-chevron-left"></i>
+    <!-- ==================== 2. 添加钱包页面 ==================== -->
+    <section id="view-add-wallet" class="hidden flex-1 flex flex-col bg-white overflow-hidden">
+      <header class="flex items-center gap-3 px-4 pt-4 pb-3">
+        <button onclick="goBackFromAddWallet()" class="w-9 h-9 rounded-full hover:bg-slate-100 active:bg-slate-100 flex items-center justify-center text-[#111827] transition" aria-label="返回">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
+        <h2 class="text-[20px] font-semibold text-[#111827] tracking-tight">添加钱包</h2>
+      </header>
+
+      <div class="flex-1 overflow-y-auto no-scrollbar pb-10">
+        <div class="px-6 pt-8 pb-6">
+          <p class="text-[26px] font-bold text-[#111827] leading-snug tracking-tight">Hi~</p>
+          <h1 class="text-[26px] font-bold text-[#111827] leading-snug tracking-tight mt-0.5">欢迎来到 TRON 网络！</h1>
+        </div>
+
+        <div class="divide-y divide-slate-100">
+          <!-- 创建钱包 -->
+          <div onclick="openCreateFlow('view-add-wallet')" class="px-6 py-6 flex items-center justify-between gap-4 hover:bg-slate-50/70 active:bg-slate-50 cursor-pointer transition">
+            <div>
+              <div class="text-[17px] font-bold text-[#111827]">创建钱包</div>
+              <div class="text-[13px] text-[#7c828d] mt-1">创建新的HD钱包（新的助记词）</div>
+            </div>
+            <div class="w-14 h-14 flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 64 64" class="w-13 h-13" fill="none">
+                <rect x="8" y="14" width="38" height="28" rx="3.5" fill="#181b20"/>
+                <path d="M21 29.5L47 16L49 17.5V41L23 54L21 52.5V29.5Z" fill="#1c55f5"/>
+                <path d="M24 31L49.5 17.5C50.8 16.8 52 17.7 52 19.2V41.2C52 42.3 51.4 43.3 50.4 43.8L25.8 56.5C24.8 57 24 56.3 24 55.2V31Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+                <ellipse cx="29.5" cy="34.5" rx="1.8" ry="2.6" transform="rotate(-12 29.5 34.5)" fill="#181b20"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 导入钱包 -->
+          <div onclick="openImportModal()" class="px-6 py-6 flex items-center justify-between gap-4 hover:bg-slate-50/70 active:bg-slate-50 cursor-pointer transition">
+            <div>
+              <div class="text-[17px] font-bold text-[#111827]">导入钱包</div>
+              <div class="text-[13px] text-[#7c828d] mt-1">已有助记词、私钥或Keystore皆可一键导入</div>
+            </div>
+            <div class="w-14 h-14 flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 64 64" class="w-13 h-13" fill="none">
+                <path d="M13 18.5L19 15.5C20 15 21.2 15 22.2 15.6L48.5 30.5L42.5 34L13 18.5Z" fill="#e2e8f0"/>
+                <path d="M15 17.2L44.5 33.5" stroke="#1c55f5" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M43 32.5L49 29.5V51.5L43 54.5V32.5Z" fill="#181b20"/>
+                <path d="M11 20C11 18.6 12.4 17.7 13.7 18.4L42 33.5C42.6 33.8 43 34.5 43 35.2V53.5C43 54.8 41.7 55.6 40.5 55L12.5 39.8C11.6 39.3 11 38.3 11 37.3V20Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+                <ellipse cx="16.5" cy="27.5" rx="2" ry="2.6" transform="rotate(-15 16.5 27.5)" fill="#181b20"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 配对Ledger -->
+          <div onclick="showToast('配对 Ledger 硬件钱包（模拟演示）')" class="px-6 py-6 flex items-center justify-between gap-4 hover:bg-slate-50/70 active:bg-slate-50 cursor-pointer transition">
+            <div>
+              <div class="text-[17px] font-bold text-[#111827]">配对Ledger</div>
+              <div class="text-[13px] text-[#7c828d] mt-1">配对Ledger以使用硬件钱包</div>
+            </div>
+            <div class="w-14 h-14 flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 64 64" class="w-13 h-13" fill="none">
+                <path d="M21 15L49 30.5V51L46 52.8V32.2L18 16.8L21 15Z" fill="#181b20"/>
+                <path d="M16 17.5L45 33.5" stroke="#1c55f5" stroke-width="2" stroke-linecap="round"/>
+                <path d="M10 21C10 19.6 11.4 18.7 12.7 19.4L41.5 35.2C42.4 35.7 43 36.7 43 37.7V54C43 55.2 41.7 56 40.6 55.4L11.5 39.5C10.6 39 10 38 10 37V21Z" fill="#ffffff" stroke="#181b20" stroke-width="1.2"/>
+                <g transform="translate(15, 31) rotate(28.5) skewX(28)">
+                  <text x="0" y="6" fill="#181b20" font-size="6.5" font-weight="800" font-family="Arial, sans-serif">LEDGER</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 配对冷钱包 -->
+          <div onclick="showToast('配对冷钱包签名（模拟演示）')" class="px-6 py-6 flex items-center justify-between gap-4 hover:bg-slate-50/70 active:bg-slate-50 cursor-pointer transition">
+            <div>
+              <div class="text-[17px] font-bold text-[#111827]">配对冷钱包</div>
+              <div class="text-[13px] text-[#7c828d] mt-1">配合离线冷钱包进行签名，推荐大额资产用户使用</div>
+            </div>
+            <div class="w-14 h-14 flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 64 64" class="w-13 h-13" fill="none">
+                <path d="M32 37L55 46.5C56 46.9 56 48.1 55 48.5L32 58L9 48.5C8 48.1 8 46.9 9 46.5L32 37Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+                <path d="M32 30L55 39.5C56 39.9 56 41.1 55 41.5L32 51L9 41.5C8 41.1 8 39.9 9 39.5L32 30Z" fill="#181b20"/>
+                <path d="M32 20L55 29.5C56 29.9 56 31.1 55 31.5L32 41L9 31.5C8 31.1 8 29.9 9 29.5L32 20Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+                <path d="M21 31L26 33M25 29.5L22 34" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M30 29C32.5 28.5 34.5 30 34.5 32.5" stroke="#1c55f5" stroke-width="2" stroke-linecap="round"/>
+                <path d="M30 25.5C34.8 25 38 28 38 32.5" stroke="#1c55f5" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 添加观察钱包 -->
+          <div onclick="showToast('添加观察钱包（模拟演示）')" class="px-6 py-6 flex items-center justify-between gap-4 hover:bg-slate-50/70 active:bg-slate-50 cursor-pointer transition">
+            <div>
+              <div class="text-[17px] font-bold text-[#111827]">添加观察钱包</div>
+              <div class="text-[13px] text-[#7c828d] mt-1">仅可查看钱包的余额和交易信息</div>
+            </div>
+            <div class="w-14 h-14 flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 64 64" class="w-13 h-13" fill="none">
+                <path d="M31 37L19 55M33 37L46 55M32 37L34 51" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+                <circle cx="18.5" cy="55.5" r="1.6" fill="#181b20"/><circle cx="46.5" cy="55.5" r="1.6" fill="#181b20"/><circle cx="34" cy="51.5" r="1.6" fill="#181b20"/>
+                <path d="M27 32L32 30L37 32L39 39L32 38L25 39L27 32Z" fill="#1c55f5"/>
+                <path d="M16 14C17.5 11.5 21 11 23.5 12.5L47 26.5C48.5 27.4 49 29.4 48 31L46 34C45 35.5 43 36 41.5 35L17.5 21.5C15 20 14.5 16.5 16 14Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+                <ellipse cx="19.5" cy="17.5" rx="4.5" ry="6.2" transform="rotate(30 19.5 17.5)" fill="#181b20"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 创建钱包 - 步骤一 ==================== -->
+    <section id="view-create-step1" class="hidden flex-1 flex flex-col bg-white overflow-hidden">
+      <header class="flex items-center justify-between px-4 py-4 border-b border-slate-100">
+        <button onclick="goBackFromCreate()" class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-700"><i class="fa-solid fa-chevron-left"></i></button>
         <h2 class="font-semibold text-base text-slate-900">创建新钱包 (1/3)</h2>
         <div class="w-9"></div>
       </header>
-
-      <div class="flex-1 p-5 sm:p-8 max-w-lg w-full mx-auto space-y-5">
+      <div class="flex-1 p-5 space-y-5">
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1.5">钱包名称</label>
-          <input id="input-wallet-name" type="text" maxlength="20" placeholder="例如：主钱包 Wallet-1" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none text-sm" />
+          <input id="input-wallet-name" type="text" maxlength="20" placeholder="例如：钱包" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 outline-none text-sm" />
         </div>
-
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1.5">设置钱包密码</label>
           <div class="relative">
-            <input id="input-password" type="password" oninput="validatePassword()" placeholder="请输入至少8位密码" class="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none text-sm" />
-            <button type="button" onclick="togglePassVis('input-password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
-              <i class="fa-regular fa-eye"></i>
-            </button>
+            <input id="input-password" type="password" oninput="validatePassword()" placeholder="请输入至少8位密码" class="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 focus:border-blue-500 outline-none text-sm" />
+            <button type="button" onclick="togglePassVis('input-password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 p-1"><i class="fa-regular fa-eye"></i></button>
           </div>
-          <!-- 实时强度校验 -->
           <div class="grid grid-cols-2 gap-2 mt-2.5 text-xs">
             <div id="rule-len" class="flex items-center gap-1.5 text-slate-400"><i class="fa-regular fa-circle-check"></i> 至少 8 个字符</div>
             <div id="rule-upper" class="flex items-center gap-1.5 text-slate-400"><i class="fa-regular fa-circle-check"></i> 包含大写字母</div>
@@ -121,238 +245,608 @@
             <div id="rule-num" class="flex items-center gap-1.5 text-slate-400"><i class="fa-regular fa-circle-check"></i> 包含数字</div>
           </div>
         </div>
-
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1.5">确认钱包密码</label>
-          <input id="input-password-confirm" type="password" oninput="validatePassword()" placeholder="再次输入密码" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none text-sm" />
+          <input id="input-password-confirm" type="password" oninput="validatePassword()" placeholder="再次输入密码" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 outline-none text-sm" />
           <p id="rule-match" class="text-xs text-rose-500 mt-1.5 hidden">两次输入的密码不一致</p>
         </div>
       </div>
-
-      <div class="p-5 sm:px-8 border-t border-slate-100 safe-bottom max-w-lg w-full mx-auto">
-        <button id="btn-step1-next" disabled onclick="goToBackupStep()" class="w-full py-3.5 rounded-2xl bg-[#1c55f5] disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold transition">
-          下一步：备份助记词
-        </button>
+      <div class="p-5 border-t border-slate-100 safe-bottom">
+        <button id="btn-step1-next" disabled onclick="goToBackupStep()" class="w-full py-3.5 rounded-2xl bg-[#1c55f5] disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold transition">下一步：备份助记词</button>
       </div>
     </section>
 
-    <!-- ==================== 3. 创建钱包 - 步骤二：备份助记词 ==================== -->
-    <section id="view-create-step2" class="hidden flex-1 flex flex-col bg-white sm:my-6 sm:rounded-3xl sm:shadow-sm overflow-hidden">
+    <!-- ==================== 4. 创建钱包 - 步骤二 ==================== -->
+    <section id="view-create-step2" class="hidden flex-1 flex flex-col bg-white overflow-hidden">
       <header class="flex items-center justify-between px-4 py-4 border-b border-slate-100">
-        <button onclick="showView('view-create-step1')" class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-700">
-          <i class="fa-solid fa-chevron-left"></i>
-        </button>
+        <button onclick="showView('view-create-step1')" class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-700"><i class="fa-solid fa-chevron-left"></i></button>
         <h2 class="font-semibold text-base text-slate-900">备份助记词 (2/3)</h2>
         <div class="w-9"></div>
       </header>
-
-      <div class="flex-1 p-5 sm:p-8 max-w-lg w-full mx-auto">
+      <div class="flex-1 p-5">
         <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed mb-5">
-          <i class="fa-solid fa-triangle-exclamation mr-1"></i>
-          请按顺序抄写以下 12 个英文单词并妥善保存。切勿截图或泄露给他人（本页为模拟生成的助记词）。
+          <i class="fa-solid fa-triangle-exclamation mr-1"></i> 请按顺序抄写以下 12 个英文单词并妥善保存（本页为模拟生成的助记词）。
         </div>
-
         <div class="relative rounded-2xl border border-slate-200 bg-slate-50 p-4">
           <div id="mnemonic-grid" class="grid grid-cols-3 gap-2.5 blur-word transition duration-300"></div>
           <div id="mnemonic-mask" onclick="revealMnemonic()" class="absolute inset-0 flex flex-col items-center justify-center bg-white/40 backdrop-blur-[2px] rounded-2xl cursor-pointer">
-            <div class="w-11 h-11 rounded-full bg-slate-900/80 text-white flex items-center justify-center mb-2">
-              <i class="fa-regular fa-eye"></i>
-            </div>
+            <div class="w-11 h-11 rounded-full bg-slate-900/80 text-white flex items-center justify-center mb-2"><i class="fa-regular fa-eye"></i></div>
             <span class="text-sm font-semibold text-slate-800">点击查看助记词</span>
-            <span class="text-xs text-slate-500 mt-0.5">请确保周围无人窥屏</span>
           </div>
         </div>
-
         <div class="flex gap-3 mt-4">
-          <button onclick="copyMnemonic()" class="flex-1 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-700">
-            <i class="fa-regular fa-copy mr-1.5"></i> 复制助记词
-          </button>
-          <button onclick="regenerateMnemonic()" class="flex-1 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-700">
-            <i class="fa-solid fa-rotate mr-1.5"></i> 换一组
-          </button>
+          <button onclick="copyMnemonic()" class="flex-1 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-700"><i class="fa-regular fa-copy mr-1.5"></i> 复制助记词</button>
+          <button onclick="regenerateMnemonic()" class="flex-1 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-700"><i class="fa-solid fa-rotate mr-1.5"></i> 换一组</button>
         </div>
       </div>
-
-      <div class="p-5 sm:px-8 border-t border-slate-100 safe-bottom max-w-lg w-full mx-auto">
-        <button onclick="goToVerifyStep()" class="w-full py-3.5 rounded-2xl bg-[#1c55f5] hover:bg-blue-700 text-white font-semibold transition">
-          我已备份，去验证
-        </button>
+      <div class="p-5 border-t border-slate-100 safe-bottom">
+        <button onclick="goToVerifyStep()" class="w-full py-3.5 rounded-2xl bg-[#1c55f5] hover:bg-blue-700 text-white font-semibold transition">我已备份，去验证</button>
       </div>
     </section>
 
-    <!-- ==================== 4. 创建钱包 - 步骤三：验证助记词 ==================== -->
-    <section id="view-create-step3" class="hidden flex-1 flex flex-col bg-white sm:my-6 sm:rounded-3xl sm:shadow-sm overflow-hidden">
+    <!-- ==================== 5. 创建钱包 - 步骤三 ==================== -->
+    <section id="view-create-step3" class="hidden flex-1 flex flex-col bg-white overflow-hidden">
       <header class="flex items-center justify-between px-4 py-4 border-b border-slate-100">
-        <button onclick="showView('view-create-step2')" class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-700">
-          <i class="fa-solid fa-chevron-left"></i>
-        </button>
+        <button onclick="showView('view-create-step2')" class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-700"><i class="fa-solid fa-chevron-left"></i></button>
         <h2 class="font-semibold text-base text-slate-900">验证助记词 (3/3)</h2>
         <div class="w-9"></div>
       </header>
-
-      <div class="flex-1 p-5 sm:p-8 max-w-lg w-full mx-auto">
+      <div class="flex-1 p-5">
         <p class="text-sm text-slate-600 mb-5">请从下方选项中选出对应序号的正确助记词，以确认你已安全备份。</p>
-        <div id="verify-questions" class="space-y-5"></div>
+        <div id="verify-questions" class="space-y-4"></div>
       </div>
-
-      <div class="p-5 sm:px-8 border-t border-slate-100 safe-bottom max-w-lg w-full mx-auto">
-        <button onclick="finishCreateWallet()" class="w-full py-3.5 rounded-2xl bg-[#1c55f5] hover:bg-blue-700 text-white font-semibold transition">
-          完成验证并创建钱包
-        </button>
+      <div class="p-5 border-t border-slate-100 safe-bottom">
+        <button onclick="finishCreateWallet()" class="w-full py-3.5 rounded-2xl bg-[#1c55f5] hover:bg-blue-700 text-white font-semibold transition">完成验证并创建钱包</button>
       </div>
     </section>
 
-    <!-- ==================== 5. 钱包首页仪表盘（主界面） ==================== -->
-    <section id="view-home" class="hidden flex-1 flex flex-col pb-24">
-      <!-- 顶部导航栏 -->
-      <header class="sticky top-0 z-30 bg-white/90 sm:bg-[#f4f6fb]/90 backdrop-blur-md px-4 py-3 flex items-center justify-between">
-        <button onclick="openWalletModal()" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-slate-200/60 transition">
-          <img src="./icon-192.png" alt="TronLink" class="w-7 h-7 rounded-lg object-cover" />
-          <div class="text-left">
-            <div class="flex items-center gap-1.5">
-              <span id="home-wallet-name" class="font-bold text-sm text-slate-900">主钱包</span>
-              <i class="fa-solid fa-chevron-down text-[10px] text-slate-500"></i>
-            </div>
-            <div class="text-[10px] text-emerald-600 font-medium flex items-center gap-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> TRON Mainnet (模拟)
-            </div>
-          </div>
+    <!-- ==================== 6. 钱包首页 ==================== -->
+    <section id="view-home" class="hidden flex-1 flex flex-col bg-white pb-28">
+      <!-- 顶部栏 -->
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm px-4 pt-4 pb-2 flex items-center justify-between">
+        <button onclick="openWalletModal()" class="flex items-center gap-2 py-1 pr-2 rounded-xl hover:bg-slate-50 active:bg-slate-100 transition">
+          <span id="home-wallet-badge" class="inline-flex items-center justify-center w-6 h-6 rounded-[6px] border-[1.8px] border-[#111827] text-[10px] font-extrabold text-[#111827] leading-none tracking-tighter">HD</span>
+          <span id="home-wallet-name" class="text-[18px] font-semibold text-[#111827] tracking-tight">钱包</span>
+          <svg class="w-4 h-4 text-[#111827] mt-0.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8l4 4 4-4"/></svg>
         </button>
 
-        <div class="flex items-center gap-1.5">
-          <button onclick="openCreateFlow()" title="新增钱包" class="w-9 h-9 rounded-full hover:bg-slate-200/60 flex items-center justify-center text-slate-700">
-            <i class="fa-solid fa-plus"></i>
-          </button>
-          <button onclick="openReceiveModal()" title="收款二维码" class="w-9 h-9 rounded-full hover:bg-slate-200/60 flex items-center justify-center text-slate-700">
-            <i class="fa-solid fa-qrcode"></i>
-          </button>
-        </div>
+        <button onclick="openScanModal()" title="扫一扫" class="w-9 h-9 rounded-full hover:bg-slate-100 active:bg-slate-200/70 flex items-center justify-center text-[#111827] transition">
+          <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2"/>
+            <path d="M4 16v2a2 2 0 0 0 2 2h2"/>
+            <path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+            <path d="M16 20h2a2 2 0 0 0 2-2v-2"/>
+            <line x1="7" y1="12" x2="17" y2="12"/>
+          </svg>
+        </button>
       </header>
 
-      <main class="px-4 space-y-4">
-        <!-- 深蓝渐变资产主卡片 -->
-        <div class="tron-card-gradient rounded-3xl p-5 sm:p-6 text-white shadow-xl shadow-blue-900/20 relative overflow-hidden">
-          <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+      <main class="px-4 flex-1">
+        <!-- 地址行 + GasFree 标签 -->
+        <div class="flex items-center justify-between mt-3">
+          <button onclick="copyAddress()" class="flex items-center gap-1.5 text-[14px] text-[#8c929c] hover:text-slate-700 font-normal tracking-tight transition">
+            <span id="home-address-short">TNmBeHNL...ufcK2ayW</span>
+            <svg class="w-3.5 h-3.5 text-[#9ca3af]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+          </button>
 
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2 text-blue-100 text-xs sm:text-sm">
-              <span>总资产估值 (USD)</span>
-              <button onclick="toggleHideBalance()" class="hover:text-white transition">
-                <i id="eye-icon" class="fa-regular fa-eye"></i>
-              </button>
+          <button onclick="openGasFreeModal()" class="flex items-center gap-1.5 pl-2.5 pr-2 py-1 rounded-lg bg-[#e9f8de] hover:bg-[#dcf3cb] active:scale-95 transition">
+            <svg class="w-3.5 h-3.5 text-[#52b81f]" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M11.5 2L4 11h5.5L8 18l8-9.5h-5.5L11.5 2z"/>
+            </svg>
+            <span class="text-[13px] font-medium text-[#111827]">GasFree</span>
+            <svg class="w-3 h-3 text-[#6b7280]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l5 5-5 5"/></svg>
+          </button>
+        </div>
+
+        <!-- 总资产大数字（点击隐藏/显示） -->
+        <div class="mt-2 mb-6">
+          <button onclick="toggleHideBalance()" class="text-left focus:outline-none group">
+            <span id="home-total-usd" class="text-[40px] font-extrabold text-[#111827] tracking-tight leading-none">$0</span>
+          </button>
+        </div>
+
+        <!-- 斜切双段 能量 / 带宽 资源条 -->
+        <div onclick="openStakeModal()" class="cursor-pointer group">
+          <div class="resource-bar-wrap">
+            <div class="resource-track-left">
+              <div id="home-energy-bar" class="h-full bg-[#3b49df] transition-all duration-300" style="width: 0%"></div>
             </div>
-            <button onclick="copyAddress()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-xs font-mono transition">
-              <span id="home-address-short">T...</span>
-              <i class="fa-regular fa-copy text-[11px]"></i>
+            <div class="resource-track-right">
+              <div id="home-bw-bar" class="h-full bg-[#65c42b] transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-2.5 text-[13px]">
+            <div class="flex items-center gap-1.5 text-[#4b5563]">
+              <span class="w-2 h-2 rounded-[1px] bg-[#2536eb] inline-block"></span>
+              <span>能量 <span id="home-energy-text" class="text-[#111827] font-medium">0 / 0</span></span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[#4b5563]">
+              <span><span id="home-bw-text" class="text-[#111827] font-medium">0 / 0</span> 带宽</span>
+              <span class="w-2 h-2 rounded-[1px] bg-[#65c42b] inline-block"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 大快捷入口 -->
+        <div class="grid grid-cols-5 gap-1 mt-7 mb-6">
+          <button onclick="openTransferModal()" class="flex flex-col items-center gap-2 active:scale-95 transition">
+            <div class="w-12 h-12 rounded-full bg-[#f4f5f7] hover:bg-slate-200/70 flex items-center justify-center text-[#111827]">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4m0 0l-4 4m4-4l4 4"/>
+                <path d="M5 19h14"/>
+              </svg>
+            </div>
+            <span class="text-[13px] text-[#374151] font-medium">转账</span>
+          </button>
+
+          <button onclick="openReceiveView('normal')" class="flex flex-col items-center gap-2 active:scale-95 transition">
+            <div class="w-12 h-12 rounded-full bg-[#f4f5f7] hover:bg-slate-200/70 flex items-center justify-center text-[#111827]">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 4v12m0 0l-4-4m4 4l4-4"/>
+                <path d="M5 19h14"/>
+              </svg>
+            </div>
+            <span class="text-[13px] text-[#374151] font-medium">收款</span>
+          </button>
+
+          <button onclick="openStakeModal()" class="flex flex-col items-center gap-2 active:scale-95 transition">
+            <div class="w-12 h-12 rounded-full bg-[#f4f5f7] hover:bg-slate-200/70 flex items-center justify-center text-[#111827]">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 7V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v2"/>
+                <rect x="3" y="7" width="18" height="13" rx="2.5"/>
+                <circle cx="15.5" cy="13.5" r="1.2" fill="currentColor"/>
+              </svg>
+            </div>
+            <span class="text-[13px] text-[#374151] font-medium">质押</span>
+          </button>
+
+          <button onclick="openVoteModal()" class="flex flex-col items-center gap-2 active:scale-95 transition">
+            <div class="w-12 h-12 rounded-full bg-[#f4f5f7] hover:bg-slate-200/70 flex items-center justify-center text-[#111827]">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2"/>
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+            </div>
+            <span class="text-[13px] text-[#374151] font-medium">投票</span>
+          </button>
+
+          <button onclick="openMoreModal()" class="flex flex-col items-center gap-2 active:scale-95 transition">
+            <div class="w-12 h-12 rounded-full bg-[#f4f5f7] hover:bg-slate-200/70 flex items-center justify-center text-[#111827]">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="6" height="6" rx="1"/>
+                <circle cx="17" cy="7" r="3"/>
+                <rect x="4" y="14" width="6" height="6" rx="1"/>
+                <path d="M14 14h6v6h-6z"/>
+              </svg>
+            </div>
+            <span class="text-[13px] text-[#374151] font-medium">更多</span>
+          </button>
+        </div>
+
+        <!-- 安全提醒横幅 -->
+        <div id="security-banner" class="relative rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 pr-9 shadow-[0_2px_10px_rgba(15,23,42,0.02)] mb-6">
+          <p class="text-[13px] text-[#374151] leading-relaxed">
+            <span id="security-banner-text">导入-1 于 2026-12-05 17:55:20 执行了「备份私钥」操作，</span>
+            <button onclick="openSecurityLogModal()" class="text-[#1c55f5] font-medium hover:underline">点击了解详情&gt;</button>
+          </p>
+          <button onclick="dismissSecurityBanner()" class="absolute right-2.5 top-2.5 w-6 h-6 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+
+        <!-- 标签页切换 + 排序/添加工具 -->
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-6">
+            <button onclick="switchAssetTab('tokens')" id="tab-tokens" class="relative pb-2 text-[17px] font-bold text-[#111827] transition">
+              通证
+              <span class="tab-indicator absolute left-0 right-0 bottom-0 h-[3px] rounded-full bg-[#111827]"></span>
+            </button>
+            <button onclick="switchAssetTab('defi')" id="tab-defi" class="relative pb-2 text-[17px] font-medium text-[#8c929c] hover:text-slate-700 transition">
+              DeFi
+              <span class="tab-indicator hidden absolute left-0 right-0 bottom-0 h-[3px] rounded-full bg-[#111827]"></span>
+            </button>
+            <button onclick="switchAssetTab('nft')" id="tab-nft" class="relative pb-2 text-[17px] font-medium text-[#8c929c] hover:text-slate-700 transition">
+              收藏品
+              <span class="tab-indicator hidden absolute left-0 right-0 bottom-0 h-[3px] rounded-full bg-[#111827]"></span>
             </button>
           </div>
 
-          <div class="mt-3 flex items-baseline gap-2">
-            <span id="home-total-usd" class="text-3xl sm:text-4xl font-bold tracking-tight">$0.00</span>
-          </div>
-
-          <!-- 能量 & 带宽 资源条 -->
-          <div class="grid grid-cols-2 gap-4 mt-6 pt-4 border-t border-white/15">
-            <div>
-              <div class="flex justify-between text-xs mb-1.5">
-                <span class="text-blue-200"><i class="fa-solid fa-bolt text-amber-300 mr-1"></i>能量 Energy</span>
-                <span id="home-energy-text" class="font-medium">0 / 1,500</span>
-              </div>
-              <div class="h-1.5 rounded-full bg-white/20 overflow-hidden">
-                <div id="home-energy-bar" class="h-full bg-amber-300 rounded-full transition-all" style="width: 100%"></div>
-              </div>
-            </div>
-            <div>
-              <div class="flex justify-between text-xs mb-1.5">
-                <span class="text-blue-200"><i class="fa-solid fa-gauge-high text-cyan-300 mr-1"></i>带宽 Bandwidth</span>
-                <span id="home-bw-text" class="font-medium">600 / 600</span>
-              </div>
-              <div class="h-1.5 rounded-full bg-white/20 overflow-hidden">
-                <div id="home-bw-bar" class="h-full bg-cyan-300 rounded-full transition-all" style="width: 100%"></div>
-              </div>
-            </div>
+          <div id="token-tools" class="flex items-center gap-3 pb-1.5">
+            <button onclick="openSortModal()" title="排序与筛选" class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-[#111827]">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h10M3 12h7M3 18h4"/>
+                <path d="M17 6v12m0 0l-3-3m3 3l3-3"/>
+              </svg>
+            </button>
+            <button onclick="openAddTokenModal()" title="添加/管理通证" class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-[#111827]">
+              <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 8v8M8 12h8"/>
+              </svg>
+            </button>
           </div>
         </div>
 
-        <!-- 四大快捷入口 -->
-        <div class="grid grid-cols-4 gap-2 bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
-          <button onclick="openTransferModal()" class="flex flex-col items-center gap-1.5 py-2 rounded-xl hover:bg-slate-50 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-2xl bg-blue-50 text-[#1c55f5] flex items-center justify-center text-lg">
-              <i class="fa-solid fa-paper-plane"></i>
-            </div>
-            <span class="text-xs font-medium text-slate-700">转账</span>
-          </button>
-          <button onclick="openReceiveModal()" class="flex flex-col items-center gap-1.5 py-2 rounded-xl hover:bg-slate-50 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
-              <i class="fa-solid fa-arrow-down-long"></i>
-            </div>
-            <span class="text-xs font-medium text-slate-700">收款</span>
-          </button>
-          <button onclick="claimFaucet()" class="flex flex-col items-center gap-1.5 py-2 rounded-xl hover:bg-slate-50 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
-              <i class="fa-solid fa-faucet-drip"></i>
-            </div>
-            <span class="text-xs font-medium text-slate-700">领水</span>
-          </button>
-          <button onclick="openHistoryModal()" class="flex flex-col items-center gap-1.5 py-2 rounded-xl hover:bg-slate-50 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg">
-              <i class="fa-solid fa-clock-rotate-left"></i>
-            </div>
-            <span class="text-xs font-medium text-slate-700">记录</span>
-          </button>
+        <!-- 资产内容区：通证 -->
+        <div id="asset-panel-tokens" class="space-y-1"></div>
+
+        <!-- 资产内容区：DeFi -->
+        <div id="asset-panel-defi" class="hidden py-10 text-center space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl"><i class="fa-solid fa-layer-group"></i></div>
+          <p class="text-sm text-slate-500">暂无 DeFi 质押或借贷仓位</p>
+          <button onclick="switchMainNav('discover')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">前往发现页探索</button>
         </div>
 
-        <!-- 资产代币列表 -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-          <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h3 class="font-bold text-slate-900 text-sm">资产</h3>
-            <span class="text-xs text-slate-400">TRC-10 / TRC-20</span>
-          </div>
-          <div id="token-list" class="divide-y divide-slate-100"></div>
+        <!-- 资产内容区：收藏品 -->
+        <div id="asset-panel-nft" class="hidden py-10 text-center space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl"><i class="fa-regular fa-image"></i></div>
+          <p class="text-sm text-slate-500">暂无 NFT 收藏品 (TRC-721 / TRC-1155)</p>
         </div>
       </main>
     </section>
 
+    <!-- ==================== 7. 收款页面（全新全屏还原版） ==================== -->
+    <section id="view-receive" class="hidden flex-1 flex flex-col bg-white overflow-hidden">
+      <!-- 顶部栏 -->
+      <header class="flex items-center gap-3 px-4 pt-4 pb-3">
+        <button onclick="goBackFromReceive()" class="w-9 h-9 rounded-full hover:bg-slate-100 active:bg-slate-100 flex items-center justify-center text-[#111827] transition" aria-label="返回">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
+        <h2 class="text-[20px] font-semibold text-[#111827] tracking-tight">收款</h2>
+      </header>
+
+      <div class="flex-1 overflow-y-auto no-scrollbar px-4 pt-4 pb-10 safe-bottom flex flex-col">
+        <!-- 分段切换：普通钱包 / GasFree 钱包 -->
+        <div class="bg-[#f2f4f7] p-1 rounded-[10px] grid grid-cols-2 items-center">
+          <button type="button" id="receive-tab-normal" onclick="switchReceiveTab('normal')"
+            class="py-2 rounded-[8px] bg-white text-[#2354e6] text-[15px] font-medium shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition">
+            <span class="underline underline-offset-[3px] decoration-[#2354e6]">普通钱包</span>
+          </button>
+          <button type="button" id="receive-tab-gasfree" onclick="switchReceiveTab('gasfree')"
+            class="py-2 rounded-[8px] text-[#111827] text-[15px] font-normal transition">
+            <span>GasFree 钱包</span>
+          </button>
+        </div>
+
+        <!-- 居中二维码区域 -->
+        <div class="flex flex-col items-center mt-12">
+          <p class="text-[14px] text-[#6b7280] tracking-tight">扫描二维码向我付款</p>
+
+          <div class="mt-5 w-[216px] h-[216px] flex items-center justify-center bg-white">
+            <img id="receive-qr" crossorigin="anonymous" src="" alt="收款二维码" class="w-[216px] h-[216px] object-contain" />
+          </div>
+
+          <div id="receive-wallet-name" class="mt-6 text-[17px] font-medium text-[#111827] tracking-tight">钱包</div>
+        </div>
+
+        <!-- 地址复制框 -->
+        <button type="button" onclick="copyReceiveAddress()" class="mt-6 w-full px-4 py-3.5 rounded-[10px] border border-[#e5e7eb] bg-white hover:bg-slate-50 active:bg-slate-100/70 flex items-center justify-between gap-2.5 text-left transition">
+          <span id="receive-address-full" class="text-[12.5px] sm:text-[13.5px] text-[#4b5563] tracking-tight break-all leading-snug"></span>
+          <svg class="w-[18px] h-[18px] text-[#111827] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="11" height="11" rx="1.5"/>
+            <path d="M5 15V5a1.5 1.5 0 0 1 1.5-1.5H16"/>
+          </svg>
+        </button>
+
+        <!-- 操作按钮：保存二维码 / 分享 -->
+        <div class="grid grid-cols-2 gap-3 mt-6">
+          <button type="button" onclick="saveReceiveQR()" class="py-3.5 rounded-[10px] bg-[#151e2e] hover:bg-[#1e293b] active:scale-[0.98] text-white text-[15px] font-medium transition">
+            保存二维码
+          </button>
+          <button type="button" onclick="shareReceiveAddress()" class="py-3.5 rounded-[10px] bg-white hover:bg-slate-50 active:scale-[0.98] border border-[#151e2e]/75 text-[#111827] text-[15px] font-medium transition">
+            分享
+          </button>
+        </div>
+
+        <!-- 底部风险提示 -->
+        <p id="receive-tip-text" class="mt-4 text-[13px] text-[#7c828d] leading-relaxed">
+          ·仅可向此地址转入波场系通证 (如 TRX 或 TRC10/20/721 通证)，转入其他通证将无法找回。
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== 8. 市场页 ==================== -->
+    <section id="view-market" class="hidden flex-1 flex flex-col bg-white pb-28">
+      <header class="sticky top-0 z-30 bg-white px-4 pt-4 pb-3 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="text-[20px] font-bold text-[#111827]">市场行情</h2>
+        <span class="text-xs px-2 py-1 rounded-md bg-slate-100 text-slate-500">TRON 生态</span>
+      </header>
+      <div class="px-4 py-2 text-xs text-slate-400 flex justify-between">
+        <span>通证 / 市值</span>
+        <div class="flex gap-8"><span>最新价</span><span>24h 涨跌</span></div>
+      </div>
+      <div id="market-list" class="divide-y divide-slate-100 px-4"></div>
+    </section>
+
+    <!-- ==================== 9. 发现页 ==================== -->
+    <section id="view-discover" class="hidden flex-1 flex flex-col bg-white pb-28">
+      <header class="sticky top-0 z-30 bg-white px-4 pt-4 pb-3">
+        <h2 class="text-[20px] font-bold text-[#111827] mb-3">发现</h2>
+        <div class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#f4f5f7] text-slate-400 text-sm">
+          <i class="fa-solid fa-magnifying-glass text-xs"></i>
+          <input type="text" placeholder="搜索 DApp 或输入网址" onkeydown="if(event.key==='Enter') showToast('模拟打开: ' + this.value)" class="bg-transparent outline-none flex-1 text-slate-800 text-sm" />
+        </div>
+      </header>
+      <div class="px-4 space-y-5 mt-2">
+        <div class="rounded-2xl bg-gradient-to-r from-[#1c55f5] to-[#4f46e5] p-5 text-white">
+          <div class="text-xs opacity-80">TRON 生态推荐</div>
+          <div class="text-lg font-bold mt-1">JustLend DAO 质押生息</div>
+          <div class="text-xs opacity-90 mt-1">质押 TRX 获取能量与高额年化收益</div>
+        </div>
+        <div>
+          <h3 class="font-bold text-sm text-slate-900 mb-3">热门 DApp</h3>
+          <div class="grid grid-cols-4 gap-3 text-center">
+            <button onclick="showToast('打开 SunSwap (模拟)')" class="flex flex-col items-center gap-1.5">
+              <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-lg">S</div>
+              <span class="text-xs text-slate-700">SunSwap</span>
+            </button>
+            <button onclick="showToast('打开 JustLend (模拟)')" class="flex flex-col items-center gap-1.5">
+              <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-lg">J</div>
+              <span class="text-xs text-slate-700">JustLend</span>
+            </button>
+            <button onclick="showToast('打开 TRONSCAN (模拟)')" class="flex flex-col items-center gap-1.5">
+              <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold text-lg">T</div>
+              <span class="text-xs text-slate-700">TRONSCAN</span>
+            </button>
+            <button onclick="showToast('打开 SunPump (模拟)')" class="flex flex-col items-center gap-1.5">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-lg">P</div>
+              <span class="text-xs text-slate-700">SunPump</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 10. 我的页 ==================== -->
+    <section id="view-me" class="hidden flex-1 flex flex-col bg-white pb-28">
+      <header class="px-4 pt-5 pb-3">
+        <h2 class="text-[20px] font-bold text-[#111827]">我的</h2>
+      </header>
+      <div class="px-4 space-y-2">
+        <button onclick="openWalletModal()" class="w-full p-4 rounded-2xl bg-[#f8f9fb] hover:bg-slate-100 flex items-center justify-between transition">
+          <div class="flex items-center gap-3"><i class="fa-solid fa-wallet text-slate-700 w-5"></i><span class="text-sm font-medium text-slate-800">钱包管理</span></div>
+          <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+        </button>
+        <button onclick="openAddWalletView()" class="w-full p-4 rounded-2xl bg-[#f8f9fb] hover:bg-slate-100 flex items-center justify-between transition">
+          <div class="flex items-center gap-3"><i class="fa-solid fa-circle-plus text-slate-700 w-5"></i><span class="text-sm font-medium text-slate-800">添加钱包</span></div>
+          <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+        </button>
+        <button onclick="openHistoryModal()" class="w-full p-4 rounded-2xl bg-[#f8f9fb] hover:bg-slate-100 flex items-center justify-between transition">
+          <div class="flex items-center gap-3"><i class="fa-solid fa-clock-rotate-left text-slate-700 w-5"></i><span class="text-sm font-medium text-slate-800">交易记录</span></div>
+          <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+        </button>
+        <button onclick="openSecurityLogModal()" class="w-full p-4 rounded-2xl bg-[#f8f9fb] hover:bg-slate-100 flex items-center justify-between transition">
+          <div class="flex items-center gap-3"><i class="fa-solid fa-shield-halved text-slate-700 w-5"></i><span class="text-sm font-medium text-slate-800">安全中心与日志</span></div>
+          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-rose-500"></span><i class="fa-solid fa-chevron-right text-xs text-slate-400"></i></div>
+        </button>
+        <button onclick="claimFaucet()" class="w-full p-4 rounded-2xl bg-amber-50 hover:bg-amber-100/80 flex items-center justify-between transition">
+          <div class="flex items-center gap-3"><i class="fa-solid fa-faucet-drip text-amber-600 w-5"></i><span class="text-sm font-medium text-amber-900">模拟领水 (+1000 TRX / +500 USDT)</span></div>
+          <i class="fa-solid fa-chevron-right text-xs text-amber-400"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 悬浮胶囊底部导航栏 ==================== -->
+    <div id="bottom-nav" class="hidden fixed sm:sticky bottom-4 inset-x-0 z-40 px-4 pointer-events-none">
+      <nav class="pointer-events-auto max-w-md mx-auto bg-white/95 backdrop-blur-md rounded-full p-1.5 floating-nav-shadow border border-slate-100 grid grid-cols-4 items-center">
+        <button onclick="switchMainNav('home')" id="nav-home" class="flex flex-col items-center justify-center py-1.5 rounded-full bg-[#e8f0fe] text-[#1c55f5] transition">
+          <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21 7H5a2 2 0 0 0-2 2v9a3 3 0 0 0 3 3h13a3 3 0 0 0 3-3V8a1 1 0 0 0-1-1zm-4 8a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM18 4H6a2 2 0 0 0-1.73 1H19.7A2 2 0 0 0 18 4z"/>
+          </svg>
+          <span class="text-[11px] font-semibold mt-0.5">资产</span>
+        </button>
+
+        <button onclick="switchMainNav('market')" id="nav-market" class="flex flex-col items-center justify-center py-1.5 rounded-full text-[#111827] hover:bg-slate-50 transition">
+          <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="4" y="10" width="3.5" height="9" rx="1"/>
+            <rect x="10.25" y="5" width="3.5" height="14" rx="1"/>
+            <rect x="16.5" y="12" width="3.5" height="7" rx="1"/>
+          </svg>
+          <span class="text-[11px] font-medium mt-0.5">市场</span>
+        </button>
+
+        <button onclick="switchMainNav('discover')" id="nav-discover" class="flex flex-col items-center justify-center py-1.5 rounded-full text-[#111827] hover:bg-slate-50 transition">
+          <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 12.5A2.5 2.5 0 1 1 14.5 12 2.5 2.5 0 0 1 12 14.5z"/>
+            <path d="M12 2v5" stroke="#ffffff" stroke-width="1.8"/>
+          </svg>
+          <span class="text-[11px] font-medium mt-0.5">发现</span>
+        </button>
+
+        <button onclick="switchMainNav('me')" id="nav-me" class="relative flex flex-col items-center justify-center py-1.5 rounded-full text-[#111827] hover:bg-slate-50 transition">
+          <div class="relative">
+            <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5z"/>
+            </svg>
+            <span id="nav-me-dot" class="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
+          </div>
+          <span class="text-[11px] font-medium mt-0.5">我的</span>
+        </button>
+      </nav>
+    </div>
+
   </div>
 
-  <!-- ==================== 固定底部导航栏（首页显示） ==================== -->
-  <nav id="bottom-nav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 safe-bottom">
-    <div class="max-w-3xl mx-auto grid grid-cols-4 text-center pt-2">
-      <button onclick="showToast('当前位于资产首页')" class="flex flex-col items-center gap-1 text-[#1c55f5]">
-        <i class="fa-solid fa-wallet text-lg"></i>
-        <span class="text-[11px] font-medium">资产</span>
-      </button>
-      <button onclick="openHistoryModal()" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-700">
-        <i class="fa-solid fa-arrow-right-arrow-left text-lg"></i>
-        <span class="text-[11px] font-medium">记录</span>
-      </button>
-      <button onclick="showToast('DApp 浏览器')" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-700">
-        <i class="fa-regular fa-compass text-lg"></i>
-        <span class="text-[11px] font-medium">探索</span>
-      </button>
-      <button onclick="openWalletModal()" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-700">
-        <i class="fa-regular fa-user text-lg"></i>
-        <span class="text-[11px] font-medium">我的</span>
-      </button>
+  <!-- ==================== 弹窗：扫一扫 ==================== -->
+  <div id="modal-scan" class="hidden fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-6">
+    <button onclick="closeModal('modal-scan')" class="absolute top-6 right-6 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+    <div class="w-64 h-64 border-2 border-white/30 rounded-3xl relative overflow-hidden">
+      <div class="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-[#1c55f5] rounded-tl-2xl"></div>
+      <div class="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-[#1c55f5] rounded-tr-2xl"></div>
+      <div class="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-[#1c55f5] rounded-bl-2xl"></div>
+      <div class="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-[#1c55f5] rounded-br-2xl"></div>
+      <div class="scan-line absolute left-3 right-3 h-0.5 bg-[#1c55f5] shadow-[0_0_12px_#1c55f5]"></div>
     </div>
-  </nav>
+    <p class="text-white/80 text-sm mt-6">将二维码放入框内即可自动扫描（模拟）</p>
+    <button onclick="simulateScanSuccess()" class="mt-6 px-5 py-2.5 rounded-xl bg-[#1c55f5] text-white text-sm font-semibold">模拟识别收款地址</button>
+  </div>
+
+  <!-- ==================== 弹窗：GasFree ==================== -->
+  <div id="modal-gasfree" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 safe-bottom">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-[#e9f8de] text-[#52b81f] font-bold text-sm">⚡ GasFree</span>
+          <h3 class="font-bold text-lg text-slate-900">免 TRX 手续费</h3>
+        </div>
+        <button onclick="closeModal('modal-gasfree')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-sm text-slate-600 leading-relaxed">开启 GasFree 后，发送 USDT / USDD 等稳定币时可直接从转账代币中抵扣少量手续费，无需在钱包中预留 TRX。</p>
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+        <div>
+          <div class="font-semibold text-sm text-slate-900">启用 GasFree 模式</div>
+          <div class="text-xs text-slate-400">单笔转账预计节省 100% 带宽与能量</div>
+        </div>
+        <button onclick="toggleGasFree()" id="btn-gasfree-toggle" class="w-12 h-7 rounded-full bg-slate-300 relative transition">
+          <span id="btn-gasfree-dot" class="absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-all"></span>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="closeModal('modal-gasfree'); openReceiveView('gasfree');" class="py-3 rounded-2xl bg-[#e9f8de] hover:bg-[#dcf3cb] text-[#2f7d12] font-semibold text-sm transition">GasFree 收款码</button>
+        <button onclick="closeModal('modal-gasfree')" class="py-3 rounded-2xl bg-[#111827] text-white font-semibold text-sm">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：质押 (能量/带宽) ==================== -->
+  <div id="modal-stake" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 safe-bottom">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-slate-900">质押 TRX (Stake 2.0)</h3>
+        <button onclick="closeModal('modal-stake')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-center">
+        <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100">
+          <div class="text-xs text-slate-500">已质押获取能量</div>
+          <div id="stake-energy-val" class="text-base font-bold text-[#3b49df] mt-0.5">0 TRX</div>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
+          <div class="text-xs text-slate-500">已质押获取带宽</div>
+          <div id="stake-bw-val" class="text-base font-bold text-[#52b81f] mt-0.5">0 TRX</div>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1.5">获取资源类型</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="selectStakeType('energy')" id="stake-type-energy" class="py-2 rounded-xl border-2 border-[#3b49df] bg-indigo-50 text-[#3b49df] text-xs font-bold">能量 (Energy)</button>
+          <button type="button" onclick="selectStakeType('bandwidth')" id="stake-type-bw" class="py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-medium">带宽 (Bandwidth)</button>
+        </div>
+      </div>
+      <div>
+        <div class="flex justify-between text-xs text-slate-500 mb-1">
+          <span>质押数量 (TRX)</span>
+          <span>可用: <b id="stake-avail-trx">0</b> TRX</span>
+        </div>
+        <input id="stake-amount" type="number" min="1" placeholder="输入 TRX 数量 (1 TRX ≈ 15 能量 / 1 带宽)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" />
+      </div>
+      <button onclick="submitStake()" class="w-full py-3 rounded-2xl bg-[#1c55f5] hover:bg-blue-700 text-white font-semibold transition">确认质押</button>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：投票 ==================== -->
+  <div id="modal-vote" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 safe-bottom max-h-[82vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-slate-900">超级代表投票</h3>
+        <button onclick="closeModal('modal-vote')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 flex justify-between items-center text-sm">
+        <span class="text-slate-600">可用投票权 (TP)</span>
+        <span id="vote-power-avail" class="font-bold text-[#1c55f5]">0</span>
+      </div>
+      <div id="vote-sr-list" class="space-y-2.5 overflow-y-auto no-scrollbar flex-1"></div>
+      <button onclick="closeModal('modal-vote'); openStakeModal();" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">投票权不足？去质押 TRX 获取</button>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：更多功能 ==================== -->
+  <div id="modal-more" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-5 safe-bottom">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-slate-900">更多功能</h3>
+        <button onclick="closeModal('modal-more')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="grid grid-cols-4 gap-4 text-center">
+        <button onclick="closeModal('modal-more'); claimFaucet();" class="flex flex-col items-center gap-1.5">
+          <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg"><i class="fa-solid fa-faucet-drip"></i></div>
+          <span class="text-xs text-slate-700">领水</span>
+        </button>
+        <button onclick="closeModal('modal-more'); openHistoryModal();" class="flex flex-col items-center gap-1.5">
+          <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg"><i class="fa-solid fa-clock-rotate-left"></i></div>
+          <span class="text-xs text-slate-700">交易记录</span>
+        </button>
+        <button onclick="closeModal('modal-more'); backupPrivateKey();" class="flex flex-col items-center gap-1.5">
+          <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg"><i class="fa-solid fa-key"></i></div>
+          <span class="text-xs text-slate-700">备份私钥</span>
+        </button>
+        <button onclick="closeModal('modal-more'); openAddWalletView();" class="flex flex-col items-center gap-1.5">
+          <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg"><i class="fa-solid fa-wallet"></i></div>
+          <span class="text-xs text-slate-700">添加钱包</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：安全日志详情 ==================== -->
+  <div id="modal-security" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 safe-bottom max-h-[80vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-slate-900">安全操作日志</h3>
+        <button onclick="closeModal('modal-security')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="security-log-list" class="space-y-3 overflow-y-auto no-scrollbar flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：排序与筛选 ==================== -->
+  <div id="modal-sort" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+    <div class="modal-sheet bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 space-y-3 safe-bottom">
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="font-bold text-base text-slate-900">排序与筛选</h3>
+        <button onclick="closeModal('modal-sort')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <button onclick="setSort('default')" class="w-full py-2.5 px-3 rounded-xl text-left text-sm hover:bg-slate-50 flex justify-between items-center">默认排序 <i id="sort-check-default" class="fa-solid fa-check text-[#1c55f5]"></i></button>
+      <button onclick="setSort('value')" class="w-full py-2.5 px-3 rounded-xl text-left text-sm hover:bg-slate-50 flex justify-between items-center">按资产价值从高到低 <i id="sort-check-value" class="fa-solid fa-check text-[#1c55f5] hidden"></i></button>
+      <button onclick="setSort('balance')" class="w-full py-2.5 px-3 rounded-xl text-left text-sm hover:bg-slate-50 flex justify-between items-center">按余额数量从高到低 <i id="sort-check-balance" class="fa-solid fa-check text-[#1c55f5] hidden"></i></button>
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between px-1">
+        <span class="text-sm text-slate-700">隐藏 0 余额通证</span>
+        <input type="checkbox" id="chk-hide-zero" onchange="toggleHideZero()" class="w-4 h-4 accent-[#1c55f5]" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：添加/管理通证 ==================== -->
+  <div id="modal-add-token" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 safe-bottom max-h-[80vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-slate-900">资产管理</h3>
+        <button onclick="closeModal('modal-add-token')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input id="search-token-input" type="text" oninput="renderAddTokenList()" placeholder="搜索通证名称 (如 BTT, JST, SUN)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm outline-none" />
+      <div id="add-token-list" class="space-y-2 overflow-y-auto no-scrollbar flex-1"></div>
+    </div>
+  </div>
 
   <!-- ==================== 弹窗：转账 ==================== -->
   <div id="modal-transfer" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
-    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 safe-bottom">
+    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 safe-bottom">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-lg text-slate-900">发送代币 </h3>
-        <button onclick="closeModal('modal-transfer')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+        <h3 class="font-bold text-lg text-slate-900">发送代币 (模拟)</h3>
+        <button onclick="closeModal('modal-transfer')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div>
         <label class="block text-xs font-medium text-slate-500 mb-1">选择代币</label>
         <select id="tx-token" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-blue-500">
           <option value="TRX">TRX (TRON)</option>
           <option value="USDT">USDT (TRC-20)</option>
+          <option value="USDD">USDD (TRC-20)</option>
           <option value="BTT">BTT (BitTorrent)</option>
           <option value="JST">JST (JUST)</option>
+          <option value="SUN">SUN (SUN.io)</option>
         </select>
       </div>
       <div>
@@ -363,77 +857,42 @@
         <label class="block text-xs font-medium text-slate-500 mb-1">转账金额</label>
         <input id="tx-amount" type="number" step="any" min="0" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" />
       </div>
-      <button onclick="submitTransfer()" class="w-full py-3 rounded-2xl bg-[#1c55f5] hover:bg-blue-700 text-white font-semibold transition">
-        确认发送
-      </button>
+      <div id="tx-gasfree-tip" class="hidden text-xs text-[#52b81f] bg-[#e9f8de] px-3 py-2 rounded-lg">⚡ 已启用 GasFree，本次转账免消耗 TRX 带宽</div>
+      <button onclick="submitTransfer()" class="w-full py-3 rounded-2xl bg-[#1c55f5] hover:bg-blue-700 text-white font-semibold transition">确认发送</button>
     </div>
   </div>
 
-  <!-- ==================== 弹窗：收款 ==================== -->
-  <div id="modal-receive" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
-    <div class="modal-sheet bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 text-center space-y-4 safe-bottom">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-lg text-slate-900">收款地址</h3>
-        <button onclick="closeModal('modal-receive')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <div class="inline-block p-3 bg-white rounded-2xl border border-slate-200 shadow-sm">
-        <img id="receive-qr" src="" alt="QR Code" class="w-44 h-44 rounded-lg" />
-      </div>
-      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs break-all text-slate-700" id="receive-address-full"></div>
-      <button onclick="copyAddress()" class="w-full py-3 rounded-2xl bg-[#1c55f5] hover:bg-blue-700 text-white font-semibold transition">
-        <i class="fa-regular fa-copy mr-1.5"></i> 复制收款地址
-      </button>
-    </div>
-  </div>
-
-  <!-- ==================== 弹窗：钱包管理 / 切换 ==================== -->
+  <!-- ==================== 弹窗：钱包管理 ==================== -->
   <div id="modal-wallets" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
-    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 safe-bottom max-h-[85vh] flex flex-col">
+    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 safe-bottom max-h-[85vh] flex flex-col">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-lg text-slate-900">管理钱包</h3>
-        <button onclick="closeModal('modal-wallets')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+        <button onclick="closeModal('modal-wallets')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="wallet-list-container" class="space-y-2.5 overflow-y-auto no-scrollbar flex-1"></div>
-      <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-        <button onclick="closeModal('modal-wallets'); openCreateFlow();" class="py-2.5 rounded-xl bg-[#1c55f5] text-white text-sm font-semibold">
-          + 创建新钱包
-        </button>
-        <button onclick="closeModal('modal-wallets'); openImportModal();" class="py-2.5 rounded-xl bg-slate-100 text-slate-800 text-sm font-semibold">
-          导入助记词
-        </button>
-      </div>
+      <button onclick="closeModal('modal-wallets'); openAddWalletView();" class="w-full py-3 rounded-2xl bg-[#1c55f5] text-white text-sm font-semibold">+ 添加钱包</button>
     </div>
   </div>
 
   <!-- ==================== 弹窗：导入钱包 ==================== -->
   <div id="modal-import" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
-    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 safe-bottom">
+    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 safe-bottom">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-lg text-slate-900">导入钱包</h3>
-        <button onclick="closeModal('modal-import')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+        <button onclick="closeModal('modal-import')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <input id="import-name" type="text" placeholder="钱包名称（可选，默认导入钱包）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" />
+      <input id="import-name" type="text" placeholder="钱包名称（可选）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" />
       <textarea id="import-mnemonic" rows="3" placeholder="请输入 12 个英文助记词，用空格分隔" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500 resize-none"></textarea>
-      <button onclick="submitImportWallet()" class="w-full py-3 rounded-2xl bg-[#1c55f5] text-white font-semibold transition">
-        立即导入
-      </button>
+      <button onclick="submitImportWallet()" class="w-full py-3 rounded-2xl bg-[#1c55f5] text-white font-semibold transition">立即导入</button>
     </div>
   </div>
 
   <!-- ==================== 弹窗：交易记录 ==================== -->
   <div id="modal-history" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
-    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 safe-bottom max-h-[80vh] flex flex-col">
+    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 safe-bottom max-h-[80vh] flex flex-col">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-lg text-slate-900">交易记录</h3>
-        <button onclick="closeModal('modal-history')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+        <button onclick="closeModal('modal-history')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="history-list" class="space-y-2.5 overflow-y-auto no-scrollbar flex-1"></div>
     </div>
@@ -446,32 +905,76 @@
       'magic','noble','ocean','piano','queen','river','solar','tiger','ultra','vivid','whale','xenon',
       'yield','zebra','anchor','breeze','cactus','dragon','energy','forest','galaxy','harbor','island','jungle'
     ];
+
     const TOKEN_META = {
-      TRX:  { name: 'TRX',  sub: 'TRON',       price: 0.24,   color: 'bg-rose-500',    icon: 'T', img: './trx.png' },
-      USDT: { name: 'USDT', sub: 'Tether USD', price: 1.00,   color: 'bg-emerald-500', icon: '₮', img: './usdt.png' },
-      BTT:  { name: 'BTT',  sub: 'BitTorrent', price: 0.00012,color: 'bg-slate-800',   icon: 'B' },
-      JST:  { name: 'JST',  sub: 'JUST',       price: 0.036,  color: 'bg-blue-600',    icon: 'J' }
+      TRX:  { name: 'TRX',  sub: 'TRON',       price: 0.282827, priceStr: '$0.282827', change: '+2.41%', color: '#dc2626', img: './trx.png', badge: true,
+              svg: `<svg viewBox="0 0 36 36" class="w-10 h-10"><circle cx="18" cy="18" r="18" fill="#eb0029"/><path d="M9.5 11.2l17.2 3.1-9.4 13.5-7.8-16.6zm2.6 2.1l5.2 10.9 6.1-8.8-11.3-2.1z" fill="#fff"/><path d="M17.3 18.8l8.1-4.1-4.9 7.1-3.2-3z" fill="#fff"/></svg>` },
+      USDT: { name: 'USDT', sub: 'Tether USD', price: 0.998826, priceStr: '$0.998826', change: '-0.01%', color: '#26a17b', img: './usdt.png', badge: true,
+              svg: `<svg viewBox="0 0 36 36" class="w-10 h-10"><path d="M9 6h18l7 11-16 14L2 17 9 6z" fill="#50af95"/><path d="M19.8 17.5v-3.2h4.7v-2.7H11.5v2.7h4.7v3.2c-3.8.2-6.7 1-6.7 1.9 0 1 2.9 1.7 6.7 1.9v5.4h3.6v-5.4c3.8-.2 6.7-1 6.7-1.9 0-.9-2.9-1.7-6.7-1.9z" fill="#fff"/></svg>` },
+      USDD: { name: 'USDD', sub: 'Decentralized USD', price: 1, priceStr: '$1', change: '+0.00%', color: '#1b6e4f', badge: true,
+              svg: `<svg viewBox="0 0 36 36" class="w-10 h-10"><circle cx="18" cy="18" r="18" fill="#1e7556"/><circle cx="18" cy="18" r="14" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 2"/><text x="18" y="23.5" text-anchor="middle" fill="#fff" font-size="16" font-weight="800" font-family="Arial">$</text></svg>` },
+      BTT:  { name: 'BTT',  sub: 'BitTorrent', price: 0.00012,  priceStr: '$0.00012',  change: '+1.15%', color: '#111827',
+              svg: `<svg viewBox="0 0 36 36" class="w-10 h-10"><circle cx="18" cy="18" r="18" fill="#111827"/><text x="18" y="23" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">B</text></svg>` },
+      JST:  { name: 'JST',  sub: 'JUST',       price: 0.036,    priceStr: '$0.036',    change: '-0.84%', color: '#2563eb',
+              svg: `<svg viewBox="0 0 36 36" class="w-10 h-10"><circle cx="18" cy="18" r="18" fill="#2563eb"/><text x="18" y="23" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">J</text></svg>` },
+      SUN:  { name: 'SUN',  sub: 'SUN.io',     price: 0.021,    priceStr: '$0.021',    change: '+4.20%', color: '#f59e0b',
+              svg: `<svg viewBox="0 0 36 36" class="w-10 h-10"><circle cx="18" cy="18" r="18" fill="#f59e0b"/><text x="18" y="23" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">S</text></svg>` }
     };
 
-    let state = { wallets: [], activeId: null, hideBalance: false };
-    let tempMnemonic = [];
-    let verifyTargets = [];
-    let verifyAnswers = {};
+    const SR_LIST = [
+      { id: 'sr1', name: 'Binance Staking', apy: '4.82%' },
+      { id: 'sr2', name: 'Poloniex', apy: '4.65%' },
+      { id: 'sr3', name: 'JD Investment', apy: '4.50%' },
+      { id: 'sr4', name: 'CryptoGuyInZA', apy: '4.71%' }
+    ];
+
+    let state = {
+      wallets: [],
+      activeId: null,
+      hideBalance: false,
+      gasFree: false,
+      sortBy: 'default',
+      hideZero: false,
+      visibleTokens: ['TRX', 'USDT', 'USDD'],
+      bannerDismissed: false,
+      securityLogs: [
+        { wallet: '导入-1', action: '备份私钥', time: '2026-12-05 17:55:20', desc: '通过本地密码验证导出了私钥，请确认是本人操作。' }
+      ]
+    };
+
+    let tempMnemonic = [], verifyTargets = [], verifyAnswers = {};
+    let createFromView = 'view-welcome';
+    let currentAssetTab = 'tokens';
+    let stakeType = 'energy';
+    let receiveTab = 'normal';
+    let receiveFromView = 'view-home';
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) state = JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          let migrated = false;
+          state.wallets.forEach(w => {
+            if (!w.balances) w.balances = {};
+            if (w.balances.USDD === undefined) w.balances.USDD = 0;
+            if (w.stakedEnergy === undefined) w.stakedEnergy = 0;
+            if (w.stakedBandwidth === undefined) w.stakedBandwidth = 0;
+            if (!w.votes) w.votes = {};
+            if (!w.type) w.type = 'HD';
+            if (!w.gasFreeAddress) {
+              w.gasFreeAddress = generateTronAddress();
+              migrated = true;
+            }
+          });
+          if (migrated) saveState();
+        }
       } catch (e) {}
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function getActiveWallet() {
-      return state.wallets.find(w => w.id === state.activeId) || null;
-    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function getActiveWallet() { return state.wallets.find(w => w.id === state.activeId) || null; }
 
     function generateTronAddress() {
       const chars = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
@@ -481,11 +984,7 @@
     }
 
     function generateMnemonic() {
-      const res = [];
-      for (let i = 0; i < 12; i++) {
-        res.push(WORD_POOL[Math.floor(Math.random() * WORD_POOL.length)]);
-      }
-      return res;
+      return Array.from({ length: 12 }, () => WORD_POOL[Math.floor(Math.random() * WORD_POOL.length)]);
     }
 
     function showToast(msg) {
@@ -497,21 +996,40 @@
     }
 
     function showView(viewId) {
-      ['view-welcome', 'view-create-step1', 'view-create-step2', 'view-create-step3', 'view-home'].forEach(id => {
+      ['view-welcome', 'view-add-wallet', 'view-create-step1', 'view-create-step2', 'view-create-step3', 'view-home', 'view-receive', 'view-market', 'view-discover', 'view-me'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(viewId).classList.remove('hidden');
-      document.getElementById('bottom-nav').classList.toggle('hidden', viewId !== 'view-home');
+      const isMain = ['view-home', 'view-market', 'view-discover', 'view-me'].includes(viewId);
+      document.getElementById('bottom-nav').classList.toggle('hidden', !isMain);
       window.scrollTo(0, 0);
     }
 
-    function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
+    function switchMainNav(tab) {
+      const map = { home: 'view-home', market: 'view-market', discover: 'view-discover', me: 'view-me' };
+      showView(map[tab]);
+      ['home', 'market', 'discover', 'me'].forEach(k => {
+        const btn = document.getElementById('nav-' + k);
+        if (k === tab) {
+          btn.className = 'relative flex flex-col items-center justify-center py-1.5 rounded-full bg-[#e8f0fe] text-[#1c55f5] transition';
+        } else {
+          btn.className = 'relative flex flex-col items-center justify-center py-1.5 rounded-full text-[#111827] hover:bg-slate-50 transition';
+        }
+      });
+      if (tab === 'home') renderHome();
+      if (tab === 'market') renderMarket();
+      if (tab === 'me') document.getElementById('nav-me-dot').classList.add('hidden');
     }
 
-    // ---- 创建钱包流程 ----
-    function openCreateFlow() {
-      document.getElementById('input-wallet-name').value = `Wallet-${state.wallets.length + 1}`;
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    // ---- 添加/创建钱包 ----
+    function openAddWalletView() { showView('view-add-wallet'); }
+    function goBackFromAddWallet() { state.wallets.length > 0 ? switchMainNav('home') : showView('view-welcome'); }
+
+    function openCreateFlow(fromView) {
+      createFromView = fromView || (state.wallets.length > 0 ? 'view-home' : 'view-welcome');
+      document.getElementById('input-wallet-name').value = state.wallets.length === 0 ? '钱包' : `钱包-${state.wallets.length + 1}`;
       document.getElementById('input-password').value = '';
       document.getElementById('input-password-confirm').value = '';
       validatePassword();
@@ -519,7 +1037,8 @@
     }
 
     function goBackFromCreate() {
-      if (state.wallets.length > 0) showView('view-home');
+      if (createFromView === 'view-add-wallet') showView('view-add-wallet');
+      else if (state.wallets.length > 0) switchMainNav('home');
       else showView('view-welcome');
     }
 
@@ -530,212 +1049,503 @@
       btn.innerHTML = isPass ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
     }
 
-    function setRule(id, ok) {
-      const el = document.getElementById(id);
-      el.className = `flex items-center gap-1.5 ${ok ? 'text-emerald-600 font-medium' : 'text-slate-400'}`;
-    }
-
     function validatePassword() {
       const p = document.getElementById('input-password').value;
       const c = document.getElementById('input-password-confirm').value;
-      const okLen = p.length >= 8;
-      const okUp = /[A-Z]/.test(p);
-      const okLo = /[a-z]/.test(p);
-      const okNum = /[0-9]/.test(p);
-      const okMatch = p.length > 0 && p === c;
-
-      setRule('rule-len', okLen);
-      setRule('rule-upper', okUp);
-      setRule('rule-lower', okLo);
-      setRule('rule-num', okNum);
+      const rules = { 'rule-len': p.length >= 8, 'rule-upper': /[A-Z]/.test(p), 'rule-lower': /[a-z]/.test(p), 'rule-num': /[0-9]/.test(p) };
+      Object.entries(rules).forEach(([id, ok]) => {
+        document.getElementById(id).className = `flex items-center gap-1.5 ${ok ? 'text-emerald-600 font-medium' : 'text-slate-400'}`;
+      });
       document.getElementById('rule-match').classList.toggle('hidden', !c || p === c);
-
-      document.getElementById('btn-step1-next').disabled = !(okLen && okUp && okLo && okNum && okMatch);
+      document.getElementById('btn-step1-next').disabled = !(Object.values(rules).every(Boolean) && p.length > 0 && p === c);
     }
 
-    function goToBackupStep() {
-      tempMnemonic = generateMnemonic();
-      renderMnemonic();
-      showView('view-create-step2');
-    }
-
+    function goToBackupStep() { tempMnemonic = generateMnemonic(); renderMnemonic(); showView('view-create-step2'); }
     function renderMnemonic() {
       const grid = document.getElementById('mnemonic-grid');
       grid.classList.add('blur-word');
       document.getElementById('mnemonic-mask').classList.remove('hidden');
-      grid.innerHTML = tempMnemonic.map((w, i) => `
-        <div class="bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-center">
-          <span class="text-[10px] text-slate-400 block">${i + 1}</span>
-          <span class="text-xs sm:text-sm font-semibold text-slate-800">${w}</span>
-        </div>
-      `).join('');
+      grid.innerHTML = tempMnemonic.map((w, i) => `<div class="bg-white border border-slate-200 rounded-xl px-2 py-2 text-center"><span class="text-[10px] text-slate-400 block">${i + 1}</span><span class="text-xs font-semibold text-slate-800">${w}</span></div>`).join('');
     }
-
-    function revealMnemonic() {
-      document.getElementById('mnemonic-grid').classList.remove('blur-word');
-      document.getElementById('mnemonic-mask').classList.add('hidden');
-    }
-
-    function regenerateMnemonic() {
-      tempMnemonic = generateMnemonic();
-      renderMnemonic();
-      showToast('已生成新的助记词');
-    }
-
-    function copyMnemonic() {
-      navigator.clipboard?.writeText(tempMnemonic.join(' ')).catch(() => {});
-      showToast('已复制 12 位助记词');
-    }
+    function revealMnemonic() { document.getElementById('mnemonic-grid').classList.remove('blur-word'); document.getElementById('mnemonic-mask').classList.add('hidden'); }
+    function regenerateMnemonic() { tempMnemonic = generateMnemonic(); renderMnemonic(); showToast('已生成新的助记词'); }
+    function copyMnemonic() { navigator.clipboard?.writeText(tempMnemonic.join(' ')).catch(() => {}); showToast('已复制 12 位助记词'); }
 
     function goToVerifyStep() {
-      verifyTargets = [];
-      verifyAnswers = {};
+      verifyTargets = []; verifyAnswers = {};
       while (verifyTargets.length < 3) {
         const idx = Math.floor(Math.random() * 12);
         if (!verifyTargets.includes(idx)) verifyTargets.push(idx);
       }
       verifyTargets.sort((a, b) => a - b);
-
-      const box = document.getElementById('verify-questions');
-      box.innerHTML = verifyTargets.map(idx => {
-        const correct = tempMnemonic[idx];
-        const options = [correct];
+      document.getElementById('verify-questions').innerHTML = verifyTargets.map(idx => {
+        const options = [tempMnemonic[idx]];
         while (options.length < 3) {
           const rand = WORD_POOL[Math.floor(Math.random() * WORD_POOL.length)];
           if (!options.includes(rand)) options.push(rand);
         }
         options.sort(() => Math.random() - 0.5);
-        return `
-          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-            <div class="text-xs font-semibold text-slate-700 mb-3">请选择第 <span class="text-blue-600 text-sm">${idx + 1}</span> 个单词：</div>
-            <div class="grid grid-cols-3 gap-2">
-              ${options.map(opt => `
-                <button type="button" onclick="selectVerify(${idx}, '${opt}', this)" data-idx="${idx}"
-                  class="verify-opt-${idx} py-2 px-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium text-slate-700 hover:border-blue-400 transition">
-                  ${opt}
-                </button>
-              `).join('')}
-            </div>
-          </div>
-        `;
+        return `<div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-xs font-semibold text-slate-700 mb-2.5">请选择第 <span class="text-blue-600 text-sm">${idx + 1}</span> 个单词：</div><div class="grid grid-cols-3 gap-2">${options.map(opt => `<button type="button" onclick="selectVerify(${idx}, '${opt}', this)" class="verify-opt-${idx} py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 transition">${opt}</button>`).join('')}</div></div>`;
       }).join('');
-
       showView('view-create-step3');
     }
 
     function selectVerify(idx, word, btn) {
       verifyAnswers[idx] = word;
-      document.querySelectorAll(`.verify-opt-${idx}`).forEach(el => {
-        el.classList.remove('bg-[#1c55f5]', 'text-white', 'border-[#1c55f5]');
-        el.classList.add('bg-white', 'text-slate-700', 'border-slate-200');
-      });
-      btn.classList.remove('bg-white', 'text-slate-700', 'border-slate-200');
-      btn.classList.add('bg-[#1c55f5]', 'text-white', 'border-[#1c55f5]');
+      document.querySelectorAll(`.verify-opt-${idx}`).forEach(el => { el.className = `verify-opt-${idx} py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 transition`; });
+      btn.className = `verify-opt-${idx} py-2 rounded-xl border border-[#1c55f5] bg-[#1c55f5] text-xs font-medium text-white transition`;
     }
 
     function finishCreateWallet() {
-      const allRight = verifyTargets.every(idx => verifyAnswers[idx] === tempMnemonic[idx]);
-      if (!allRight) {
-        showToast('部分助记词选择有误，请重新核对');
-        return;
-      }
-      const name = document.getElementById('input-wallet-name').value.trim() || `Wallet-${state.wallets.length + 1}`;
+      if (!verifyTargets.every(idx => verifyAnswers[idx] === tempMnemonic[idx])) { showToast('部分助记词选择有误'); return; }
+      const name = document.getElementById('input-wallet-name').value.trim() || '钱包';
       const newWallet = {
-        id: 'w_' + Date.now(),
-        name,
-        address: generateTronAddress(),
-        mnemonic: tempMnemonic.join(' '),
-        balances: { TRX: 1000, USDT: 250, BTT: 500000, JST: 1200 },
-        energy: 1500,
-        bandwidth: 600,
-        history: [
-          { type: 'in', token: 'TRX', amount: 1000, to: '新手模拟空投', time: new Date().toLocaleString() },
-          { type: 'in', token: 'USDT', amount: 250, to: '新手模拟空投', time: new Date().toLocaleString() }
-        ]
+        id: 'w_' + Date.now(), name, type: 'HD', address: generateTronAddress(), gasFreeAddress: generateTronAddress(), mnemonic: tempMnemonic.join(' '),
+        balances: { TRX: 0, USDT: 0, USDD: 0, BTT: 0, JST: 0, SUN: 0 },
+        energy: 0, maxEnergy: 0, bandwidth: 0, maxBandwidth: 0, stakedEnergy: 0, stakedBandwidth: 0, votes: {}, history: []
       };
       state.wallets.push(newWallet);
       state.activeId = newWallet.id;
       saveState();
-      renderHome();
-      showView('view-home');
-      showToast('钱包创建成功！');
+      switchMainNav('home');
+      showToast('钱包创建成功！可在「更多」中领水');
     }
 
     // ---- 首页渲染 ----
+    function formatMoney(num) {
+      if (num === 0) return '$0';
+      if (num < 0.01) return '<$0.01';
+      return '$' + num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatBal(num) {
+      if (!num || num === 0) return '0';
+      return num.toLocaleString(undefined, { maximumFractionDigits: 4 });
+    }
+
     function renderHome() {
       const w = getActiveWallet();
       if (!w) { showView('view-welcome'); return; }
 
       document.getElementById('home-wallet-name').textContent = w.name;
-      document.getElementById('home-address-short').textContent = w.address.slice(0, 6) + '...' + w.address.slice(-4);
-      document.getElementById('home-energy-text').textContent = `${w.energy} / 1,500`;
-      document.getElementById('home-energy-bar').style.width = `${Math.min(100, (w.energy / 1500) * 100)}%`;
-      document.getElementById('home-bw-text').textContent = `${w.bandwidth} / 600`;
-      document.getElementById('home-bw-bar').style.width = `${Math.min(100, (w.bandwidth / 600) * 100)}%`;
+      document.getElementById('home-wallet-badge').textContent = w.type === 'IMPORT' ? 'IMP' : 'HD';
+      document.getElementById('home-address-short').textContent = w.address.slice(0, 8) + '...' + w.address.slice(-7);
 
+      const maxE = w.maxEnergy ?? (w.stakedEnergy * 15);
+      const curE = w.energy ?? maxE;
+      const maxB = w.maxBandwidth ?? (w.stakedBandwidth * 1);
+      const curB = w.bandwidth ?? maxB;
+
+      document.getElementById('home-energy-text').textContent = `${curE.toLocaleString()} / ${maxE.toLocaleString()}`;
+      document.getElementById('home-energy-bar').style.width = maxE > 0 ? `${Math.min(100, (curE / maxE) * 100)}%` : '0%';
+      document.getElementById('home-bw-text').textContent = `${curB.toLocaleString()} / ${maxB.toLocaleString()}`;
+      document.getElementById('home-bw-bar').style.width = maxB > 0 ? `${Math.min(100, (curB / maxB) * 100)}%` : '0%';
+
+      // 安全横幅
+      const banner = document.getElementById('security-banner');
+      if (state.bannerDismissed || !state.securityLogs.length) {
+        banner.classList.add('hidden');
+      } else {
+        banner.classList.remove('hidden');
+        const log = state.securityLogs[0];
+        document.getElementById('security-banner-text').textContent = `${log.wallet} 于 ${log.time} 执行了「${log.action}」操作，`;
+      }
+
+      // 计算总资产与代币列表
       let totalUsd = 0;
-      const listHtml = Object.keys(TOKEN_META).map(sym => {
+      Object.keys(TOKEN_META).forEach(sym => {
+        totalUsd += Number(w.balances[sym] || 0) * TOKEN_META[sym].price;
+      });
+      document.getElementById('home-total-usd').textContent = state.hideBalance ? '****' : formatMoney(totalUsd);
+
+      let syms = state.visibleTokens.filter(s => TOKEN_META[s]);
+      if (state.hideZero) syms = syms.filter(s => Number(w.balances[s] || 0) > 0);
+      if (state.sortBy === 'value') syms.sort((a, b) => (w.balances[b] || 0) * TOKEN_META[b].price - (w.balances[a] || 0) * TOKEN_META[a].price);
+      if (state.sortBy === 'balance') syms.sort((a, b) => (w.balances[b] || 0) - (w.balances[a] || 0));
+
+      const panel = document.getElementById('asset-panel-tokens');
+      if (!syms.length) {
+        panel.innerHTML = `<div class="py-10 text-center text-sm text-slate-400">暂无显示的通证</div>`;
+        return;
+      }
+
+      panel.innerHTML = syms.map(sym => {
         const meta = TOKEN_META[sym];
         const bal = Number(w.balances[sym] || 0);
         const val = bal * meta.price;
-        totalUsd += val;
+        const smallBadge = meta.badge ? `<svg class="w-4 h-3 inline-block ml-1 -mt-0.5" viewBox="0 0 18 12"><rect x="1" y="2" width="16" height="8" rx="1.5" fill="#15803d"/><rect x="7.5" y="2" width="3" height="8" fill="#ef4444"/><circle cx="9" cy="2" r="1.8" fill="#facc15"/></svg>` : '';
         return `
-          <div class="px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition">
-            <div class="flex items-center gap-3">
-              ${meta.img
-                ? `<img src="${meta.img}" alt="${meta.name}" class="w-10 h-10 rounded-full object-cover shadow-sm" />`
-                : `<div class="w-10 h-10 rounded-full ${meta.color} text-white flex items-center justify-center font-bold text-sm shadow-sm">${meta.icon}</div>`
-              }
+          <div onclick="openTransferModal('${sym}')" class="py-3.5 px-1 flex items-center justify-between hover:bg-slate-50/80 active:bg-slate-100/70 rounded-xl cursor-pointer transition">
+            <div class="flex items-center gap-3.5">
+              <div class="relative w-10 h-10 shrink-0">
+                ${meta.svg}
+                <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#111827] text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white">v</span>
+              </div>
               <div>
-                <div class="font-bold text-sm text-slate-900">${meta.name}</div>
-                <div class="text-xs text-slate-400">${meta.sub} · $${meta.price}</div>
+                <div class="text-[16px] font-semibold text-[#111827] leading-tight flex items-center">${meta.name}${smallBadge}</div>
+                <div class="text-[13px] text-[#8c929c] mt-0.5">${meta.priceStr}</div>
               </div>
             </div>
             <div class="text-right">
-              <div class="font-bold text-sm text-slate-900">${state.hideBalance ? '****' : bal.toLocaleString(undefined, { maximumFractionDigits: 4 })}</div>
-              <div class="text-xs text-slate-400">${state.hideBalance ? '****' : '$' + val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              <div class="text-[16px] font-medium text-[#111827] leading-tight">${state.hideBalance ? '****' : formatBal(bal)}</div>
+              <div class="text-[13px] text-[#8c929c] mt-0.5">${state.hideBalance ? '****' : formatMoney(val)}</div>
             </div>
           </div>
         `;
       }).join('');
-
-      document.getElementById('token-list').innerHTML = listHtml;
-      document.getElementById('home-total-usd').textContent = state.hideBalance
-        ? '****'
-        : '$' + totalUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      document.getElementById('eye-icon').className = state.hideBalance ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
     }
 
-    function toggleHideBalance() {
-      state.hideBalance = !state.hideBalance;
-      saveState();
-      renderHome();
+    function switchAssetTab(tab) {
+      currentAssetTab = tab;
+      ['tokens', 'defi', 'nft'].forEach(k => {
+        const btn = document.getElementById('tab-' + k);
+        const ind = btn.querySelector('.tab-indicator');
+        document.getElementById('asset-panel-' + k).classList.toggle('hidden', k !== tab);
+        if (k === tab) {
+          btn.className = 'relative pb-2 text-[17px] font-bold text-[#111827] transition';
+          ind.classList.remove('hidden');
+        } else {
+          btn.className = 'relative pb-2 text-[17px] font-medium text-[#8c929c] hover:text-slate-700 transition';
+          ind.classList.add('hidden');
+        }
+      });
+      document.getElementById('token-tools').classList.toggle('hidden', tab !== 'tokens');
     }
 
-    function copyAddress() {
+    function renderMarket() {
+      document.getElementById('market-list').innerHTML = Object.keys(TOKEN_META).map(sym => {
+        const m = TOKEN_META[sym];
+        const up = m.change.startsWith('+');
+        return `
+          <div class="py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9">${m.svg}</div>
+              <div><div class="font-bold text-sm text-slate-900">${m.name}</div><div class="text-xs text-slate-400">${m.sub}</div></div>
+            </div>
+            <div class="flex items-center gap-5">
+              <span class="text-sm font-semibold text-slate-900">${m.priceStr}</span>
+              <span class="w-16 text-center py-1 rounded-lg text-xs font-bold ${up ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}">${m.change}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleHideBalance() { state.hideBalance = !state.hideBalance; saveState(); renderHome(); }
+    function copyAddress() { const w = getActiveWallet(); if (!w) return; navigator.clipboard?.writeText(w.address).catch(() => {}); showToast('地址已复制'); }
+
+    // ---- 收款全屏页面 ----
+    function openReceiveModal() { openReceiveView('normal'); }
+
+    function openReceiveView(defaultTab = 'normal') {
       const w = getActiveWallet();
       if (!w) return;
-      navigator.clipboard?.writeText(w.address).catch(() => {});
-      showToast('地址已复制');
+      if (!w.gasFreeAddress) {
+        w.gasFreeAddress = generateTronAddress();
+        saveState();
+      }
+      receiveFromView = ['view-home', 'view-market', 'view-discover', 'view-me'].find(
+        id => !document.getElementById(id).classList.contains('hidden')
+      ) || 'view-home';
+      receiveTab = defaultTab === 'gasfree' ? 'gasfree' : 'normal';
+      renderReceiveView();
+      showView('view-receive');
     }
 
-    // ---- 领水 / 转账 / 收款 / 历史 ----
+    function goBackFromReceive() {
+      const tabMap = { 'view-home': 'home', 'view-market': 'market', 'view-discover': 'discover', 'view-me': 'me' };
+      if (tabMap[receiveFromView]) switchMainNav(tabMap[receiveFromView]);
+      else showView(receiveFromView || 'view-home');
+    }
+
+    function switchReceiveTab(tab) {
+      receiveTab = tab;
+      renderReceiveView();
+    }
+
+    function getCurrentReceiveInfo() {
+      const w = getActiveWallet();
+      if (!w) return { addr: '', label: '普通钱包', walletName: '钱包' };
+      if (receiveTab === 'gasfree') {
+        return {
+          addr: w.gasFreeAddress,
+          label: 'GasFree 钱包',
+          walletName: `${w.name} (GasFree)`
+        };
+      }
+      return {
+        addr: w.address,
+        label: '普通钱包',
+        walletName: w.name
+      };
+    }
+
+    function renderReceiveView() {
+      const { addr, walletName } = getCurrentReceiveInfo();
+      const btnNormal = document.getElementById('receive-tab-normal');
+      const btnGasFree = document.getElementById('receive-tab-gasfree');
+
+      if (receiveTab === 'normal') {
+        btnNormal.className = 'py-2 rounded-[8px] bg-white text-[#2354e6] text-[15px] font-medium shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition';
+        btnNormal.innerHTML = '<span class="underline underline-offset-[3px] decoration-[#2354e6]">普通钱包</span>';
+        btnGasFree.className = 'py-2 rounded-[8px] text-[#111827] text-[15px] font-normal transition';
+        btnGasFree.innerHTML = '<span>GasFree 钱包</span>';
+        document.getElementById('receive-tip-text').textContent = '·仅可向此地址转入波场系通证 (如 TRX 或 TRC10/20/721 通证)，转入其他通证将无法找回。';
+      } else {
+        btnGasFree.className = 'py-2 rounded-[8px] bg-white text-[#2354e6] text-[15px] font-medium shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition';
+        btnGasFree.innerHTML = '<span class="underline underline-offset-[3px] decoration-[#2354e6]">GasFree 钱包</span>';
+        btnNormal.className = 'py-2 rounded-[8px] text-[#111827] text-[15px] font-normal transition';
+        btnNormal.innerHTML = '<span>普通钱包</span>';
+        document.getElementById('receive-tip-text').textContent = '·仅可向此地址转入 TRON 网络支持 GasFree 的通证（如 USDT），转入其他通证可能无法找回。';
+      }
+
+      document.getElementById('receive-wallet-name').textContent = walletName;
+      document.getElementById('receive-address-full').textContent = addr;
+      document.getElementById('receive-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=${encodeURIComponent(addr)}`;
+    }
+
+    function copyReceiveAddress() {
+      const { addr, label } = getCurrentReceiveInfo();
+      if (!addr) return;
+      navigator.clipboard?.writeText(addr).catch(() => {});
+      showToast(`已复制${label}地址`);
+    }
+
+    async function saveReceiveQR() {
+      const { addr, label, walletName } = getCurrentReceiveInfo();
+      if (!addr) return;
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=0&data=${encodeURIComponent(addr)}`;
+      const fileName = `TronLink-${walletName}-${receiveTab}.png`.replace(/[\\/:*?"<>|\s]+/g, '_');
+
+      try {
+        const res = await fetch(qrUrl);
+        if (!res.ok) throw new Error('fetch failed');
+        const blob = await res.blob();
+        const imgUrl = URL.createObjectURL(blob);
+
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 600;
+          canvas.height = 720;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          ctx.fillStyle = '#6b7280';
+          ctx.font = '26px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('扫描二维码向我付款', 300, 90);
+
+          ctx.drawImage(img, 120, 130, 360, 360);
+
+          ctx.fillStyle = '#111827';
+          ctx.font = '600 30px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+          ctx.fillText(walletName, 300, 550);
+
+          ctx.fillStyle = '#4b5563';
+          ctx.font = '20px -apple-system, BlinkMacSystemFont, monospace';
+          ctx.fillText(addr, 300, 610);
+
+          ctx.fillStyle = '#9ca3af';
+          ctx.font = '18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+          ctx.fillText(label + ' · TRON 网络', 300, 665);
+
+          URL.revokeObjectURL(imgUrl);
+
+          const link = document.createElement('a');
+          link.download = fileName;
+          link.href = canvas.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('二维码已保存');
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(imgUrl);
+          throw new Error('img load failed');
+        };
+        img.src = imgUrl;
+      } catch (e) {
+        showToast('保存失败，请检查网络或长按二维码保存');
+      }
+    }
+
+    async function shareReceiveAddress() {
+      const { addr, label, walletName } = getCurrentReceiveInfo();
+      if (!addr) return;
+      const shareText = `TronLink ${walletName} (${label}) 收款地址：\n${addr}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: `TronLink 收款 - ${walletName}`, text: shareText });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      navigator.clipboard?.writeText(shareText).catch(() => {});
+      showToast('已复制收款分享信息');
+    }
+
+    // ---- 扫码 / GasFree / 安全日志 / 排序 / 管理通证 ----
+    function openScanModal() { document.getElementById('modal-scan').classList.remove('hidden'); }
+    function simulateScanSuccess() {
+      closeModal('modal-scan');
+      openTransferModal('TRX');
+      document.getElementById('tx-to').value = 'TNPeeaaFB7K9cmo4uQpcU32zGK8G1NYqeL';
+      showToast('已识别收款地址');
+    }
+
+    function openGasFreeModal() {
+      updateGasFreeUI();
+      document.getElementById('modal-gasfree').classList.remove('hidden');
+    }
+    function toggleGasFree() {
+      state.gasFree = !state.gasFree;
+      saveState();
+      updateGasFreeUI();
+      showToast(state.gasFree ? '已开启 GasFree' : '已关闭 GasFree');
+    }
+    function updateGasFreeUI() {
+      const btn = document.getElementById('btn-gasfree-toggle');
+      const dot = document.getElementById('btn-gasfree-dot');
+      btn.className = `w-12 h-7 rounded-full relative transition ${state.gasFree ? 'bg-[#52b81f]' : 'bg-slate-300'}`;
+      dot.style.transform = state.gasFree ? 'translateX(20px)' : 'translateX(0)';
+    }
+
+    function dismissSecurityBanner() { state.bannerDismissed = true; saveState(); renderHome(); }
+    function openSecurityLogModal() {
+      document.getElementById('security-log-list').innerHTML = state.securityLogs.map(l => `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+          <div class="flex justify-between text-xs mb-1"><span class="font-bold text-slate-800">${l.wallet} · ${l.action}</span><span class="text-slate-400">${l.time}</span></div>
+          <p class="text-xs text-slate-600">${l.desc}</p>
+        </div>
+      `).join('');
+      document.getElementById('modal-security').classList.remove('hidden');
+    }
+    function backupPrivateKey() {
+      const w = getActiveWallet();
+      if (!w) return;
+      state.securityLogs.unshift({ wallet: w.name, action: '备份私钥', time: new Date().toLocaleString(), desc: '用户主动查看了模拟助记词/私钥。' });
+      state.bannerDismissed = false;
+      saveState();
+      renderHome();
+      showToast('已模拟备份私钥，并记录至安全日志');
+    }
+
+    function openSortModal() {
+      ['default', 'value', 'balance'].forEach(k => document.getElementById('sort-check-' + k).classList.toggle('hidden', state.sortBy !== k));
+      document.getElementById('chk-hide-zero').checked = state.hideZero;
+      document.getElementById('modal-sort').classList.remove('hidden');
+    }
+    function setSort(mode) { state.sortBy = mode; saveState(); renderHome(); closeModal('modal-sort'); }
+    function toggleHideZero() { state.hideZero = document.getElementById('chk-hide-zero').checked; saveState(); renderHome(); }
+
+    function openAddTokenModal() { document.getElementById('search-token-input').value = ''; renderAddTokenList(); document.getElementById('modal-add-token').classList.remove('hidden'); }
+    function renderAddTokenList() {
+      const q = document.getElementById('search-token-input').value.trim().toUpperCase();
+      document.getElementById('add-token-list').innerHTML = Object.keys(TOKEN_META).filter(s => s.includes(q) || TOKEN_META[s].sub.toUpperCase().includes(q)).map(sym => {
+        const m = TOKEN_META[sym];
+        const checked = state.visibleTokens.includes(sym);
+        return `
+          <div onclick="toggleVisibleToken('${sym}')" class="p-3 rounded-xl hover:bg-slate-50 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3"><div class="w-9 h-9">${m.svg}</div><div><div class="text-sm font-bold text-slate-900">${m.name}</div><div class="text-xs text-slate-400">${m.sub}</div></div></div>
+            <input type="checkbox" ${checked ? 'checked' : ''} class="w-4 h-4 accent-[#1c55f5] pointer-events-none" />
+          </div>
+        `;
+      }).join('');
+    }
+    function toggleVisibleToken(sym) {
+      if (state.visibleTokens.includes(sym)) state.visibleTokens = state.visibleTokens.filter(s => s !== sym);
+      else state.visibleTokens.push(sym);
+      saveState(); renderAddTokenList(); renderHome();
+    }
+
+    // ---- 质押 & 投票 ----
+    function openStakeModal() {
+      const w = getActiveWallet();
+      if (!w) return;
+      document.getElementById('stake-energy-val').textContent = `${w.stakedEnergy} TRX`;
+      document.getElementById('stake-bw-val').textContent = `${w.stakedBandwidth} TRX`;
+      document.getElementById('stake-avail-trx').textContent = formatBal(w.balances.TRX);
+      document.getElementById('stake-amount').value = '';
+      selectStakeType('energy');
+      document.getElementById('modal-stake').classList.remove('hidden');
+    }
+    function selectStakeType(t) {
+      stakeType = t;
+      document.getElementById('stake-type-energy').className = t === 'energy' ? 'py-2 rounded-xl border-2 border-[#3b49df] bg-indigo-50 text-[#3b49df] text-xs font-bold' : 'py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-medium';
+      document.getElementById('stake-type-bw').className = t === 'bandwidth' ? 'py-2 rounded-xl border-2 border-[#52b81f] bg-emerald-50 text-[#52b81f] text-xs font-bold' : 'py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-medium';
+    }
+    function submitStake() {
+      const w = getActiveWallet();
+      const amt = parseFloat(document.getElementById('stake-amount').value);
+      if (!amt || amt < 1) { showToast('请输入至少 1 TRX'); return; }
+      if (w.balances.TRX < amt) { showToast('TRX 余额不足，可先在「更多」中领水'); return; }
+      w.balances.TRX -= amt;
+      if (stakeType === 'energy') {
+        w.stakedEnergy += amt;
+        w.maxEnergy = (w.maxEnergy || 0) + Math.floor(amt * 15);
+        w.energy = (w.energy || 0) + Math.floor(amt * 15);
+      } else {
+        w.stakedBandwidth += amt;
+        w.maxBandwidth = (w.maxBandwidth || 0) + Math.floor(amt * 1);
+        w.bandwidth = (w.bandwidth || 0) + Math.floor(amt * 1);
+      }
+      w.history.unshift({ type: 'out', token: 'TRX', amount: amt, to: `质押获取${stakeType === 'energy' ? '能量' : '带宽'}`, time: new Date().toLocaleString() });
+      saveState(); renderHome(); closeModal('modal-stake');
+      showToast(`质押成功！已获得 ${amt} 投票权`);
+    }
+
+    function openVoteModal() {
+      const w = getActiveWallet();
+      if (!w) return;
+      const totalTP = (w.stakedEnergy || 0) + (w.stakedBandwidth || 0);
+      const usedTP = Object.values(w.votes || {}).reduce((a, b) => a + b, 0);
+      const avail = Math.max(0, totalTP - usedTP);
+      document.getElementById('vote-power-avail').textContent = avail.toLocaleString();
+      document.getElementById('vote-sr-list').innerHTML = SR_LIST.map(sr => `
+        <div class="p-3 rounded-xl border border-slate-100 bg-slate-50 flex items-center justify-between">
+          <div>
+            <div class="text-sm font-bold text-slate-900">${sr.name}</div>
+            <div class="text-xs text-emerald-600">预估年化 ${sr.apy} · 已投 ${w.votes[sr.id] || 0} 票</div>
+          </div>
+          <button onclick="castVote('${sr.id}', '${sr.name}')" class="px-3 py-1.5 rounded-lg bg-[#1c55f5] text-white text-xs font-semibold">投 10 票</button>
+        </div>
+      `).join('');
+      document.getElementById('modal-vote').classList.remove('hidden');
+    }
+    function castVote(srId, srName) {
+      const w = getActiveWallet();
+      const totalTP = (w.stakedEnergy || 0) + (w.stakedBandwidth || 0);
+      const usedTP = Object.values(w.votes || {}).reduce((a, b) => a + b, 0);
+      if (totalTP - usedTP < 10) { showToast('可用投票权不足 10，请先质押 TRX'); return; }
+      w.votes[srId] = (w.votes[srId] || 0) + 10;
+      saveState(); openVoteModal();
+      showToast(`已为 ${srName} 投出 10 票`);
+    }
+
+    function openMoreModal() { document.getElementById('modal-more').classList.remove('hidden'); }
+
+    // ---- 领水 / 转账 / 历史 ----
     function claimFaucet() {
       const w = getActiveWallet();
       if (!w) return;
       w.balances.TRX += 1000;
       w.balances.USDT += 500;
-      w.energy = 1500;
-      w.bandwidth = 600;
+      w.balances.USDD = (w.balances.USDD || 0) + 200;
+      w.maxBandwidth = Math.max(w.maxBandwidth || 0, 600);
+      w.bandwidth = w.maxBandwidth;
       w.history.unshift({ type: 'in', token: 'TRX/USDT', amount: '+1000 / +500', to: '测试网领水 Faucet', time: new Date().toLocaleString() });
-      saveState();
-      renderHome();
-      showToast('领水成功！已到账 1000 TRX + 500 USDT');
+      saveState(); renderHome();
+      showToast('领水成功！已到账 1000 TRX + 500 USDT + 200 USDD');
     }
 
-    function openTransferModal() {
+    function openTransferModal(defaultSym) {
+      if (defaultSym) document.getElementById('tx-token').value = defaultSym;
       document.getElementById('tx-to').value = '';
       document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-gasfree-tip').classList.toggle('hidden', !state.gasFree);
       document.getElementById('modal-transfer').classList.remove('hidden');
     }
 
@@ -744,107 +1554,56 @@
       const sym = document.getElementById('tx-token').value;
       const to = document.getElementById('tx-to').value.trim();
       const amt = parseFloat(document.getElementById('tx-amount').value);
-
-      if (!to || !to.startsWith('T') || to.length < 10) {
-        showToast('请输入有效的波场 T 开头地址');
-        return;
-      }
-      if (!amt || amt <= 0) {
-        showToast('请输入正确的转账金额');
-        return;
-      }
-      if (w.balances[sym] < amt) {
-        showToast(`${sym} 余额不足`);
-        return;
-      }
-
+      if (!to || !to.startsWith('T') || to.length < 10) { showToast('请输入有效的波场 T 开头地址'); return; }
+      if (!amt || amt <= 0) { showToast('请输入正确的转账金额'); return; }
+      if ((w.balances[sym] || 0) < amt) { showToast(`${sym} 余额不足`); return; }
       w.balances[sym] -= amt;
-      w.bandwidth = Math.max(0, w.bandwidth - 10);
-      w.history.unshift({
-        type: 'out',
-        token: sym,
-        amount: amt,
-        to: to.slice(0, 6) + '...' + to.slice(-4),
-        time: new Date().toLocaleString()
-      });
-      saveState();
-      renderHome();
-      closeModal('modal-transfer');
+      if (!state.gasFree) w.bandwidth = Math.max(0, (w.bandwidth || 0) - 10);
+      w.history.unshift({ type: 'out', token: sym, amount: amt, to: to.slice(0, 6) + '...' + to.slice(-4), time: new Date().toLocaleString() });
+      saveState(); renderHome(); closeModal('modal-transfer');
       showToast(`已成功发送 ${amt} ${sym}`);
-    }
-
-    function openReceiveModal() {
-      const w = getActiveWallet();
-      if (!w) return;
-      document.getElementById('receive-address-full').textContent = w.address;
-      document.getElementById('receive-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(w.address)}`;
-      document.getElementById('modal-receive').classList.remove('hidden');
     }
 
     function openHistoryModal() {
       const w = getActiveWallet();
       const box = document.getElementById('history-list');
-      if (!w || !w.history.length) {
-        box.innerHTML = '<div class="text-center text-slate-400 text-sm py-8">暂无交易记录</div>';
-      } else {
-        box.innerHTML = w.history.map(h => `
+      box.innerHTML = (!w || !w.history.length)
+        ? '<div class="text-center text-slate-400 text-sm py-8">暂无交易记录</div>'
+        : w.history.map(h => `
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-full ${h.type === 'in' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'} flex items-center justify-center">
-                <i class="fa-solid ${h.type === 'in' ? 'fa-arrow-down-left' : 'fa-arrow-up-right'} text-xs"></i>
-              </div>
-              <div>
-                <div class="text-xs font-semibold text-slate-800">${h.type === 'in' ? '转入' : '转出'} · ${h.to}</div>
-                <div class="text-[11px] text-slate-400">${h.time}</div>
-              </div>
+              <div class="w-9 h-9 rounded-full ${h.type === 'in' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'} flex items-center justify-center"><i class="fa-solid ${h.type === 'in' ? 'fa-arrow-down-left' : 'fa-arrow-up-right'} text-xs"></i></div>
+              <div><div class="text-xs font-semibold text-slate-800">${h.type === 'in' ? '转入' : '转出'} · ${h.to}</div><div class="text-[11px] text-slate-400">${h.time}</div></div>
             </div>
-            <div class="text-xs font-bold ${h.type === 'in' ? 'text-emerald-600' : 'text-rose-600'}">
-              ${h.type === 'in' ? '' : '-'}${h.amount} ${h.token}
-            </div>
-          </div>
-        `).join('');
-      }
+            <div class="text-xs font-bold ${h.type === 'in' ? 'text-emerald-600' : 'text-rose-600'}">${h.type === 'in' ? '' : '-'}${h.amount} ${h.token}</div>
+          </div>`).join('');
       document.getElementById('modal-history').classList.remove('hidden');
     }
 
     // ---- 钱包切换与导入 ----
     function openWalletModal() {
-      const box = document.getElementById('wallet-list-container');
-      box.innerHTML = state.wallets.map(w => {
+      document.getElementById('wallet-list-container').innerHTML = state.wallets.map(w => {
         const active = w.id === state.activeId;
         return `
           <div onclick="switchWallet('${w.id}')" class="p-3.5 rounded-2xl border ${active ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200 hover:bg-slate-50'} cursor-pointer flex items-center justify-between transition">
             <div>
-              <div class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                ${w.name}
-                ${active ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-600 text-white">当前</span>' : ''}
-              </div>
+              <div class="font-bold text-sm text-slate-900 flex items-center gap-2">${w.name} ${active ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-600 text-white">当前</span>' : ''}</div>
               <div class="text-xs font-mono text-slate-500 mt-0.5">${w.address.slice(0, 8)}...${w.address.slice(-6)}</div>
             </div>
             <div class="text-right">
-              <div class="text-xs font-bold text-slate-800">${w.balances.TRX.toLocaleString()} TRX</div>
+              <div class="text-xs font-bold text-slate-800">${formatBal(w.balances.TRX)} TRX</div>
               ${state.wallets.length > 1 ? `<button onclick="event.stopPropagation(); deleteWallet('${w.id}')" class="text-[11px] text-rose-500 hover:underline mt-0.5">删除</button>` : ''}
             </div>
-          </div>
-        `;
+          </div>`;
       }).join('');
       document.getElementById('modal-wallets').classList.remove('hidden');
     }
 
-    function switchWallet(id) {
-      state.activeId = id;
-      saveState();
-      renderHome();
-      closeModal('modal-wallets');
-      showToast('已切换钱包');
-    }
-
+    function switchWallet(id) { state.activeId = id; saveState(); renderHome(); closeModal('modal-wallets'); showToast('已切换钱包'); }
     function deleteWallet(id) {
       state.wallets = state.wallets.filter(w => w.id !== id);
       if (state.activeId === id) state.activeId = state.wallets[0]?.id || null;
-      saveState();
-      openWalletModal();
-      renderHome();
+      saveState(); openWalletModal(); renderHome();
     }
 
     function openImportModal() {
@@ -855,35 +1614,24 @@
 
     function submitImportWallet() {
       const m = document.getElementById('import-mnemonic').value.trim().split(/\s+/).filter(Boolean);
-      if (m.length !== 12) {
-        showToast('请输入完整的 12 个英文助记词');
-        return;
-      }
-      const name = document.getElementById('import-name').value.trim() || `导入钱包-${state.wallets.length + 1}`;
+      if (m.length !== 12) { showToast('请输入完整的 12 个英文助记词'); return; }
+      const name = document.getElementById('import-name').value.trim() || `导入-${state.wallets.length + 1}`;
       const newWallet = {
-        id: 'w_' + Date.now(),
-        name,
-        address: generateTronAddress(),
-        mnemonic: m.join(' '),
-        balances: { TRX: 500, USDT: 100, BTT: 100000, JST: 500 },
-        energy: 1500,
-        bandwidth: 600,
+        id: 'w_' + Date.now(), name, type: 'IMPORT', address: generateTronAddress(), gasFreeAddress: generateTronAddress(), mnemonic: m.join(' '),
+        balances: { TRX: 500, USDT: 100, USDD: 0, BTT: 0, JST: 0, SUN: 0 },
+        energy: 0, maxEnergy: 0, bandwidth: 600, maxBandwidth: 600, stakedEnergy: 0, stakedBandwidth: 0, votes: {},
         history: [{ type: 'in', token: 'TRX', amount: 500, to: '导入初始余额', time: new Date().toLocaleString() }]
       };
       state.wallets.push(newWallet);
       state.activeId = newWallet.id;
-      saveState();
-      closeModal('modal-import');
-      renderHome();
-      showView('view-home');
+      saveState(); closeModal('modal-import'); switchMainNav('home');
       showToast('钱包导入成功！');
     }
 
     // ---- 初始化 ----
     loadState();
     if (state.wallets.length > 0 && state.activeId) {
-      renderHome();
-      showView('view-home');
+      switchMainNav('home');
     } else {
       showView('view-welcome');
     }
@@ -891,8 +1639,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { scope: './' })
-          .catch((err) => console.warn('ServiceWorker 注册失败:', err));
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
       });
     }
   </script>
