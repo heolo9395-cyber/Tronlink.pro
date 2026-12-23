@@ -601,35 +601,32 @@
     </section>
 
     <!-- ==================== 10. 我的页 ==================== -->
-    <section id="view-me" class="hidden flex-1 flex flex-col bg-white pb-28">
-      <header class="px-4 pt-5 pb-3">
-        <h2 class="text-[20px] font-bold text-[#111827]">我的</h2>
+    <section id="view-me" class="hidden flex-1 flex flex-col bg-white pb-28 overflow-y-auto">
+      <header class="px-6 pt-8 pb-7 border-b border-[#f0f0f0] flex items-center justify-between">
+        <h2 class="text-[24px] font-semibold text-[#111827]">我的</h2>
+        <button onclick="showToast('暂无新通知')" aria-label="通知" class="w-9 h-9 flex items-center justify-center text-[#111827]"><i class="fa-regular fa-bell text-[23px]"></i></button>
       </header>
-      <div class="px-4 space-y-2">
-        <button onclick="openWalletModal()" class="w-full p-4 rounded-2xl bg-[#f8f9fb] hover:bg-slate-100 flex items-center justify-between transition">
-          <div class="flex items-center gap-3"><i class="fa-solid fa-wallet text-slate-700 w-5"></i><span class="text-sm font-medium text-slate-800">钱包管理</span></div>
-          <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
-        </button>
-        <button onclick="openAddWalletView()" class="w-full p-4 rounded-2xl bg-[#f8f9fb] hover:bg-slate-100 flex items-center justify-between transition">
-          <div class="flex items-center gap-3"><i class="fa-solid fa-circle-plus text-slate-700 w-5"></i><span class="text-sm font-medium text-slate-800">添加钱包</span></div>
-          <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
-        </button>
-        <button onclick="openHistoryModal()" class="w-full p-4 rounded-2xl bg-[#f8f9fb] hover:bg-slate-100 flex items-center justify-between transition">
-          <div class="flex items-center gap-3"><i class="fa-solid fa-clock-rotate-left text-slate-700 w-5"></i><span class="text-sm font-medium text-slate-800">交易记录</span></div>
-          <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
-        </button>
-        <button onclick="openSecurityLogModal()" class="w-full p-4 rounded-2xl bg-[#f8f9fb] hover:bg-slate-100 flex items-center justify-between transition">
-          <div class="flex items-center gap-3"><i class="fa-solid fa-shield-halved text-slate-700 w-5"></i><span class="text-sm font-medium text-slate-800">安全中心与日志</span></div>
-          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-rose-500"></span><i class="fa-solid fa-chevron-right text-xs text-slate-400"></i></div>
-        </button>
-        <button onclick="claimFaucet()" class="w-full p-4 rounded-2xl bg-amber-50 hover:bg-amber-100/80 flex items-center justify-between transition">
-          <div class="flex items-center gap-3"><i class="fa-solid fa-faucet-drip text-amber-600 w-5"></i><span class="text-sm font-medium text-amber-900">模拟领水 (+1000 TRX / +500 USDT)</span></div>
-          <i class="fa-solid fa-chevron-right text-xs text-amber-400"></i>
-        </button>
-        <button onclick="zeroAllWallets()" class="w-full p-4 rounded-2xl bg-rose-50 hover:bg-rose-100/80 flex items-center justify-between transition">
-          <div class="flex items-center gap-3"><i class="fa-solid fa-rotate-left text-rose-600 w-5"></i><span class="text-sm font-medium text-rose-700">所有钱包全部归零</span></div>
-          <i class="fa-solid fa-chevron-right text-xs text-rose-400"></i>
-        </button>
+      <div class="px-6">
+        <div class="py-7 border-b border-[#eeeeee]"><h3 class="text-[17px] font-semibold text-[#24272c] mb-5">钱包与连接</h3><div class="grid grid-cols-4">
+          <button onclick="openWalletModal()" class="flex flex-col items-center gap-3 py-2 text-[#22262b]"><i class="fa-solid fa-wallet text-[26px]"></i><span class="text-[14px]">钱包管理</span></button>
+          <button onclick="openAddWalletView()" class="flex flex-col items-center gap-3 py-2 text-[#22262b]"><i class="fa-solid fa-circle-plus text-[26px]"></i><span class="text-[14px]">添加钱包</span></button>
+        </div></div>
+        <div class="py-7 border-b border-[#eeeeee]"><h3 class="text-[17px] font-semibold text-[#24272c] mb-5">交易</h3><div class="grid grid-cols-4">
+          <button onclick="openHistoryModal()" class="flex flex-col items-center gap-3 py-2 text-[#22262b]"><i class="fa-solid fa-clock-rotate-left text-[26px]"></i><span class="text-[14px]">交易历史</span></button>
+          <button onclick="showToast('地址本功能即将开放')" class="flex flex-col items-center gap-3 py-2 text-[#22262b]"><i class="fa-regular fa-address-book text-[26px]"></i><span class="text-[14px]">地址本</span></button>
+          <button onclick="showToast('高级功能即将开放')" class="flex flex-col items-center gap-3 py-2 text-[#22262b]"><i class="fa-solid fa-layer-group text-[26px]"></i><span class="text-[14px]">高级功能</span></button>
+        </div></div>
+        <div class="py-7 border-b border-[#eeeeee]"><h3 class="text-[17px] font-semibold text-[#24272c] mb-5">安全和设置</h3><div class="grid grid-cols-4 gap-y-3">
+          <button onclick="openSecurityLogModal()" class="flex flex-col items-center gap-3 py-2 text-[#22262b]"><i class="fa-solid fa-box-archive text-[26px]"></i><span class="text-[14px]">备份记录</span></button>
+          <button onclick="openSecurityLogModal()" class="flex flex-col items-center gap-3 py-2 text-[#22262b]"><i class="fa-solid fa-shield-halved text-[26px]"></i><span class="text-[14px]">安全与隐私</span></button>
+          <button onclick="openSecurityLogModal()" class="flex flex-col items-center gap-3 py-2 text-[#22262b]"><i class="fa-solid fa-book-open text-[26px]"></i><span class="text-[14px]">安全学院</span></button>
+          <button onclick="showToast('偏好设置即将开放')" class="flex flex-col items-center gap-3 py-2 text-[#22262b]"><i class="fa-solid fa-gear text-[26px]"></i><span class="text-[14px]">偏好设置</span></button>
+        </div></div>
+        <div class="py-7"><h3 class="text-[17px] font-semibold text-[#24272c] mb-5">关于</h3><div class="grid grid-cols-4">
+          <button onclick="showToast('暂无公告')" class="flex flex-col items-center gap-3 py-2 text-[#22262b]"><i class="fa-solid fa-bullhorn text-[26px]"></i><span class="text-[14px]">公告</span></button>
+          <button onclick="showToast('钱包使用指南')" class="flex flex-col items-center gap-3 py-2 text-[#22262b]"><i class="fa-solid fa-book text-[26px]"></i><span class="text-[14px]">钱包指南</span></button>
+          <button onclick="showToast('关于 TronLink')" class="flex flex-col items-center gap-3 py-2 text-[#22262b]"><i class="fa-solid fa-circle-info text-[26px]"></i><span class="text-[14px]">关于我们</span></button>
+        </div></div>
       </div>
     </section>
 
@@ -935,6 +932,8 @@
       { id: 'sr4', name: 'CryptoGuyInZA', apy: '4.71%' }
     ];
 
+    const DEFAULT_RECEIVE_ADDRESS = 'TNmBeHNL97HVfpqA892mVhbHrdufcK2ayW';
+
     let state = {
       wallets: [],
       activeId: null,
@@ -979,7 +978,12 @@
           let migrated = false;
           const shouldZeroAll = !parsed.zeroResetDone;
 
-          state.wallets.forEach(w => {
+          state.wallets.forEach((w, index) => {
+            // Keep the app's seeded first wallet aligned with the configured receive address.
+            if (index === 0 && w.address !== DEFAULT_RECEIVE_ADDRESS) {
+              w.address = DEFAULT_RECEIVE_ADDRESS;
+              migrated = true;
+            }
             if (shouldZeroAll) {
               resetWalletData(w);
               migrated = true;
@@ -1022,6 +1026,8 @@
     }
 
     function generateTronAddress() {
+      // Use the configured receive address for the first wallet created in a fresh browser.
+      if (state.wallets.length === 0) return DEFAULT_RECEIVE_ADDRESS;
       const chars = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
       let addr = 'T';
       for (let i = 0; i < 33; i++) addr += chars[Math.floor(Math.random() * chars.length)];
