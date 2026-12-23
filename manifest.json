@@ -1,0 +1,25 @@
+{
+  "name": "TronLink 钱包模拟器",
+  "short_name": "TronLink",
+  "description": "安全、专业、高仿真的波场 TRON 钱包模拟器",
+  "start_url": "./tronlink.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6fb",
+  "theme_color": "#1c55f5",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
