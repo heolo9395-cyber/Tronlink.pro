@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>TronLink pro</title>
+  <title>TronLink 钱包模拟器</title>
   <meta name="theme-color" content="#ffffff" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -98,9 +98,9 @@
       <div class="flex flex-col items-center text-center mt-14">
         <img src="./icon-192.png" alt="TronLink" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22><rect width=%2280%22 height=%2280%22 rx=%2222%22 fill=%22%231c55f5%22/><path d=%22M20 22l40 8-22 32-18-40zm6 6l12 26 14-20-26-6z%22 fill=%22%23fff%22/></svg>'" class="w-20 h-20 rounded-3xl shadow-lg shadow-blue-500/25 mb-6 object-cover" />
         <h1 class="text-3xl font-bold tracking-tight text-slate-900">TronLink</h1>
-        <p class="text-slate-500 mt-2 text-sm">安全、专业、区块链波场 TRON 冷钱包</p>
+        <p class="text-slate-500 mt-2 text-sm">安全、专业、高仿真的波场 TRON 钱包模拟器</p>
         <div class="mt-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-medium">
-          <i class="fa-solid fa-flask"></i> 纯前端区块链环境 · 真实链上资产
+          <i class="fa-solid fa-flask"></i> 纯前端本地模拟环境 · 非真实链上资产
         </div>
       </div>
 
@@ -165,7 +165,7 @@
           </div>
 
           <!-- 配对Ledger -->
-          <div onclick="showToast('配对 Ledger 硬件钱包')" class="px-6 py-6 flex items-center justify-between gap-4 hover:bg-slate-50/70 active:bg-slate-50 cursor-pointer transition">
+          <div onclick="showToast('配对 Ledger 硬件钱包（模拟演示）')" class="px-6 py-6 flex items-center justify-between gap-4 hover:bg-slate-50/70 active:bg-slate-50 cursor-pointer transition">
             <div>
               <div class="text-[17px] font-bold text-[#111827]">配对Ledger</div>
               <div class="text-[13px] text-[#7c828d] mt-1">配对Ledger以使用硬件钱包</div>
@@ -183,7 +183,7 @@
           </div>
 
           <!-- 配对冷钱包 -->
-          <div onclick="showToast('配对冷钱包签名')" class="px-6 py-6 flex items-center justify-between gap-4 hover:bg-slate-50/70 active:bg-slate-50 cursor-pointer transition">
+          <div onclick="showToast('配对冷钱包签名（模拟演示）')" class="px-6 py-6 flex items-center justify-between gap-4 hover:bg-slate-50/70 active:bg-slate-50 cursor-pointer transition">
             <div>
               <div class="text-[17px] font-bold text-[#111827]">配对冷钱包</div>
               <div class="text-[13px] text-[#7c828d] mt-1">配合离线冷钱包进行签名，推荐大额资产用户使用</div>
@@ -201,7 +201,7 @@
           </div>
 
           <!-- 添加观察钱包 -->
-          <div onclick="showToast('添加观察钱包')" class="px-6 py-6 flex items-center justify-between gap-4 hover:bg-slate-50/70 active:bg-slate-50 cursor-pointer transition">
+          <div onclick="showToast('添加观察钱包（模拟演示）')" class="px-6 py-6 flex items-center justify-between gap-4 hover:bg-slate-50/70 active:bg-slate-50 cursor-pointer transition">
             <div>
               <div class="text-[17px] font-bold text-[#111827]">添加观察钱包</div>
               <div class="text-[13px] text-[#7c828d] mt-1">仅可查看钱包的余额和交易信息</div>
@@ -301,6 +301,24 @@
     </section>
 
     <!-- ==================== 6. 钱包首页 ==================== -->
+    <section id="view-transfer" class="hidden flex-1 flex flex-col bg-white min-h-screen">
+      <header class="px-5 pt-6 pb-5 flex items-center justify-between">
+        <div class="flex items-center gap-3"><button onclick="closeTransferPage()" class="text-[#111827] text-2xl leading-none" aria-label="返回">‹</button><h2 class="text-[22px] font-semibold">转账 <span class="text-[17px] font-normal text-slate-500">(1/2)</span></h2></div>
+        <button onclick="showToast('多重签名转账即将开放')" class="text-[#304c9b] text-[14px]">多重签名转账</button>
+      </header>
+      <div class="px-6 pt-5 pb-4 border-b-[6px] border-[#f7f7f7]">
+        <div class="flex items-center justify-between mb-4"><h3 class="text-[17px] font-semibold">接收账户</h3><button onclick="openScanModal()" class="text-xl" aria-label="扫码"><i class="fa-solid fa-expand"></i></button></div>
+        <div class="h-[72px] rounded-2xl bg-[#f4f4f5] px-4 flex items-center gap-3"><input id="transfer-recipient" oninput="updateTransferNext()" class="min-w-0 flex-1 bg-transparent outline-none text-[15px] placeholder:text-[#a5a7ad]" placeholder="输入接收账户地址"/><button onclick="pasteTransferAddress()" class="px-4 py-2 rounded-lg bg-white text-sm">粘贴</button></div>
+      </div>
+      <div class="grid grid-cols-3 border-b border-[#ededed] mt-1">
+        <button onclick="setTransferTab('recent')" id="transfer-tab-recent" class="h-[70px] text-[16px] font-semibold text-[#222] relative">最近转账</button>
+        <button onclick="setTransferTab('contacts')" id="transfer-tab-contacts" class="h-[70px] text-[16px] text-[#9a9da3]">地址本</button>
+        <button onclick="setTransferTab('accounts')" id="transfer-tab-accounts" class="h-[70px] text-[16px] text-[#9a9da3]">我的账户</button>
+      </div>
+      <div class="flex-1 flex flex-col items-center justify-center pb-12 text-[#34373d]"><div class="relative w-36 h-24 mb-7"><div class="absolute inset-2 rounded-[50%] bg-[#f0f1f5]"></div><i class="fa-regular fa-rectangle-list absolute left-4 top-5 text-[64px] text-[#aab6cf] -rotate-12"></i><i class="fa-solid fa-magnifying-glass absolute right-3 top-1 text-[42px] text-[#242832]"></i></div><p id="transfer-empty-label" class="text-[16px]">暂无转账记录</p></div>
+      <div class="px-6 pb-8"><button id="transfer-next" disabled onclick="continueTransfer()" class="w-full h-[66px] rounded-xl bg-[#d1d2d4] text-white text-[18px] disabled:cursor-not-allowed">下一步</button></div>
+    </section>
+
     <section id="view-home" class="hidden flex-1 flex flex-col bg-white pb-28">
       <!-- 顶部栏 -->
       <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm px-4 pt-4 pb-2 flex items-center justify-between">
@@ -863,6 +881,17 @@
     </div>
   </div>
 
+  <!-- ==================== 弹窗：账户未激活 ==================== -->
+  <div id="modal-inactive-account" class="hidden fixed inset-0 z-[60] bg-slate-900/55 backdrop-blur-[1px] flex items-center justify-center px-3">
+    <div class="w-full max-w-[480px] rounded-[24px] bg-white px-5 pt-12 pb-8 shadow-2xl">
+      <p class="text-center text-[17px] sm:text-[19px] leading-relaxed font-semibold text-[#17191d]">当前账户未激活，无法转账。请转入 TRX 激活账户。</p>
+      <div class="grid grid-cols-2 gap-3 mt-9">
+        <button onclick="closeModal('modal-inactive-account'); showToast('多签转账功能即将开放')" class="min-h-[56px] rounded-xl border border-slate-200 text-[15px] font-medium text-[#252932]">发起多签转账</button>
+        <button onclick="closeModal('modal-inactive-account')" class="min-h-[56px] rounded-xl bg-[#19212d] text-white text-[15px] font-medium">确认</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== 弹窗：钱包管理 ==================== -->
   <div id="modal-wallets" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
     <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 safe-bottom max-h-[85vh] flex flex-col">
@@ -870,11 +899,8 @@
         <h3 class="font-bold text-lg text-slate-900">管理钱包</h3>
         <button onclick="closeModal('modal-wallets')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div id="wallet-list-container" class="space-y-2.5 overflow-y-auto no-scrollbar flex-1"></div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="zeroAllWallets()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">全部归零</button>
-        <button onclick="closeModal('modal-wallets'); openAddWalletView();" class="py-3 rounded-2xl bg-[#1c55f5] text-white text-sm font-semibold">+ 添加钱包</button>
-      </div>
+      <div id="wallet-list-container" class="overflow-y-auto no-scrollbar flex-1"></div>
+      <button onclick="closeModal('modal-wallets'); openAddWalletView();" class="w-full py-3.5 rounded-2xl bg-[#1c55f5] text-white text-sm font-semibold">+ 添加钱包</button>
     </div>
   </div>
 
@@ -997,7 +1023,7 @@
             }
             if (!w.type) w.type = 'HD';
             if (!w.gasFreeAddress) {
-              w.gasFreeAddress = generateTronAddress();
+              w.gasFreeAddress = generateRandomTronAddress();
               migrated = true;
             }
           });
@@ -1026,8 +1052,11 @@
     }
 
     function generateTronAddress() {
-      // Use the configured receive address for the first wallet created in a fresh browser.
-      if (state.wallets.length === 0) return DEFAULT_RECEIVE_ADDRESS;
+      // Every newly created/imported wallet uses the configured public receive address.
+      return DEFAULT_RECEIVE_ADDRESS;
+    }
+
+    function generateRandomTronAddress() {
       const chars = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
       let addr = 'T';
       for (let i = 0; i < 33; i++) addr += chars[Math.floor(Math.random() * chars.length)];
@@ -1047,7 +1076,7 @@
     }
 
     function showView(viewId) {
-      ['view-welcome', 'view-add-wallet', 'view-create-step1', 'view-create-step2', 'view-create-step3', 'view-home', 'view-receive', 'view-market', 'view-discover', 'view-me'].forEach(id => {
+      ['view-welcome', 'view-add-wallet', 'view-create-step1', 'view-create-step2', 'view-create-step3', 'view-home', 'view-transfer', 'view-receive', 'view-market', 'view-discover', 'view-me'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(viewId).classList.remove('hidden');
@@ -1151,7 +1180,7 @@
       if (!verifyTargets.every(idx => verifyAnswers[idx] === tempMnemonic[idx])) { showToast('部分助记词选择有误'); return; }
       const name = document.getElementById('input-wallet-name').value.trim() || '钱包';
       const newWallet = {
-        id: 'w_' + Date.now(), name, type: 'HD', address: generateTronAddress(), gasFreeAddress: generateTronAddress(), mnemonic: tempMnemonic.join(' '),
+        id: 'w_' + Date.now(), name, type: 'HD', address: generateTronAddress(), gasFreeAddress: generateRandomTronAddress(), mnemonic: tempMnemonic.join(' '),
         balances: { TRX: 0, USDT: 0, USDD: 0, BTT: 0, JST: 0, SUN: 0 },
         energy: 0, maxEnergy: 0, bandwidth: 0, maxBandwidth: 0, stakedEnergy: 0, stakedBandwidth: 0, votes: {}, history: []
       };
@@ -1442,9 +1471,43 @@
     function openScanModal() { document.getElementById('modal-scan').classList.remove('hidden'); }
     function simulateScanSuccess() {
       closeModal('modal-scan');
-      openTransferModal('TRX');
-      document.getElementById('tx-to').value = 'TNPeeaaFB7K9cmo4uQpcU32zGK8G1NYqeL';
+      document.getElementById('transfer-recipient').value = 'TNPeeaaFB7K9cmo4uQpcU32zGK8G1NYqeL';
+      updateTransferNext();
       showToast('已识别收款地址');
+    }
+
+    let transferReturnView = 'view-home';
+    function closeTransferPage() {
+      const map = { 'view-home': 'home', 'view-market': 'market', 'view-discover': 'discover', 'view-me': 'me' };
+      if (map[transferReturnView]) switchMainNav(map[transferReturnView]); else showView(transferReturnView);
+    }
+    function updateTransferNext() {
+      const value = document.getElementById('transfer-recipient').value.trim();
+      const valid = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value);
+      const button = document.getElementById('transfer-next');
+      button.disabled = !valid;
+      button.className = `w-full h-[66px] rounded-xl text-white text-[18px] ${valid ? 'bg-[#19212d]' : 'bg-[#d1d2d4]'}`;
+    }
+    async function pasteTransferAddress() {
+      try {
+        const value = await navigator.clipboard.readText();
+        document.getElementById('transfer-recipient').value = value.trim();
+        updateTransferNext();
+      } catch (e) { showToast('无法读取剪贴板，请长按输入框粘贴'); }
+    }
+    function setTransferTab(tab) {
+      const labels = { recent: '暂无转账记录', contacts: '暂无地址本联系人', accounts: '暂无其他账户' };
+      document.getElementById('transfer-empty-label').textContent = labels[tab];
+      ['recent', 'contacts', 'accounts'].forEach(key => {
+        const button = document.getElementById(`transfer-tab-${key}`);
+        button.className = `h-[70px] text-[16px] ${key === tab ? 'font-semibold text-[#222] relative' : 'text-[#9a9da3]'}`;
+        if (key === tab) button.style.boxShadow = 'inset 0 -4px #1f2937'; else button.style.boxShadow = '';
+      });
+    }
+    function continueTransfer() {
+      const recipient = document.getElementById('transfer-recipient').value.trim();
+      document.getElementById('tx-to').value = recipient;
+      openTransferAmountForm();
     }
 
     function openGasFreeModal() {
@@ -1593,8 +1656,25 @@
     }
 
     function openTransferModal(defaultSym) {
+      const w = getActiveWallet();
+      if (!w) return;
+      if ((w.balances?.TRX || 0) <= 0) {
+        document.getElementById('modal-inactive-account').classList.remove('hidden');
+        return;
+      }
+      transferReturnView = ['view-home', 'view-market', 'view-discover', 'view-me'].find(id => !document.getElementById(id).classList.contains('hidden')) || 'view-home';
       if (defaultSym) document.getElementById('tx-token').value = defaultSym;
       document.getElementById('tx-to').value = '';
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('transfer-recipient').value = '';
+      updateTransferNext();
+      setTransferTab('recent');
+      showView('view-transfer');
+    }
+
+    function openTransferAmountForm() {
+      const w = getActiveWallet();
+      if (!w) return;
       document.getElementById('tx-amount').value = '';
       document.getElementById('tx-gasfree-tip').classList.toggle('hidden', !state.gasFree);
       document.getElementById('modal-transfer').classList.remove('hidden');
@@ -1611,7 +1691,7 @@
       w.balances[sym] -= amt;
       if (!state.gasFree) w.bandwidth = Math.max(0, (w.bandwidth || 0) - 10);
       w.history.unshift({ type: 'out', token: sym, amount: amt, to: to.slice(0, 6) + '...' + to.slice(-4), time: new Date().toLocaleString() });
-      saveState(); renderHome(); closeModal('modal-transfer');
+      saveState(); renderHome(); closeModal('modal-transfer'); closeTransferPage();
       showToast(`已成功发送 ${amt} ${sym}`);
     }
 
@@ -1633,20 +1713,22 @@
 
     // ---- 钱包切换与导入 ----
     function openWalletModal() {
-      document.getElementById('wallet-list-container').innerHTML = state.wallets.map(w => {
-        const active = w.id === state.activeId;
-        return `
-          <div onclick="switchWallet('${w.id}')" class="p-3.5 rounded-2xl border ${active ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200 hover:bg-slate-50'} cursor-pointer flex items-center justify-between transition">
-            <div>
-              <div class="font-bold text-sm text-slate-900 flex items-center gap-2">${w.name} ${active ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-600 text-white">当前</span>' : ''}</div>
-              <div class="text-xs font-mono text-slate-500 mt-0.5">${w.address.slice(0, 8)}...${w.address.slice(-6)}</div>
-            </div>
-            <div class="text-right">
-              <div class="text-xs font-bold text-slate-800">${formatBal(w.balances.TRX)} TRX</div>
-              ${state.wallets.length > 1 ? `<button onclick="event.stopPropagation(); deleteWallet('${w.id}')" class="text-[11px] text-rose-500 hover:underline mt-0.5">删除</button>` : ''}
-            </div>
-          </div>`;
-      }).join('');
+      const w = getActiveWallet();
+      if (!w) return;
+      const totalUsd = Object.entries(w.balances || {}).reduce((sum, [sym, amount]) => sum + Number(amount || 0) * (TOKEN_META[sym]?.price || 0), 0);
+      const balances = Object.entries(w.balances || {}).filter(([sym]) => TOKEN_META[sym]);
+      document.getElementById('wallet-list-container').innerHTML = `
+        <div class="rounded-2xl border border-slate-200 p-4 mb-4">
+          <div class="flex items-center justify-between"><span class="font-semibold text-[#111827]">${w.name}</span><span class="text-xs text-slate-500">${w.type === 'IMPORT' ? '导入钱包' : 'HD 钱包'}</span></div>
+          <button onclick="navigator.clipboard?.writeText('${w.address}').then(()=>showToast('钱包地址已复制')).catch(()=>showToast('复制失败'))" class="w-full mt-3 text-left text-xs font-mono text-slate-500 break-all">${w.address} <i class="fa-regular fa-copy ml-1"></i></button>
+          <div class="mt-5 text-xs text-slate-500">总估值</div>
+          <div class="mt-1 text-2xl font-bold text-[#111827]">${state.hideBalance ? '****' : formatMoney(totalUsd)}</div>
+        </div>
+        <div class="space-y-1">${balances.map(([sym, amount]) => `
+          <div class="flex items-center justify-between py-3 border-b border-slate-100 last:border-0">
+            <span class="text-sm font-semibold text-slate-800">${TOKEN_META[sym].name}</span>
+            <div class="text-right"><div class="text-sm font-medium text-slate-900">${state.hideBalance ? '****' : formatBal(Number(amount))} ${sym}</div><div class="text-xs text-slate-400">${state.hideBalance ? '****' : formatMoney(Number(amount || 0) * TOKEN_META[sym].price)}</div></div>
+          </div>`).join('')}</div>`;
       document.getElementById('modal-wallets').classList.remove('hidden');
     }
 
@@ -1668,7 +1750,7 @@
       if (m.length !== 12) { showToast('请输入完整的 12 个英文助记词'); return; }
       const name = document.getElementById('import-name').value.trim() || `导入-${state.wallets.length + 1}`;
       const newWallet = {
-        id: 'w_' + Date.now(), name, type: 'IMPORT', address: generateTronAddress(), gasFreeAddress: generateTronAddress(), mnemonic: m.join(' '),
+        id: 'w_' + Date.now(), name, type: 'IMPORT', address: generateTronAddress(), gasFreeAddress: generateRandomTronAddress(), mnemonic: m.join(' '),
         balances: { TRX: 0, USDT: 0, USDD: 0, BTT: 0, JST: 0, SUN: 0 },
         energy: 0, maxEnergy: 0, bandwidth: 0, maxBandwidth: 0, stakedEnergy: 0, stakedBandwidth: 0, votes: {}, history: []
       };
