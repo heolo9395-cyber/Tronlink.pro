@@ -1,6 +1,6 @@
-const CACHE_NAME = 'tronlink-sim-cache-v2';
+const CACHE_NAME = 'tronlink-sim-cache-v3';
 const CORE_ASSETS = [
-  './tronlink.html',
+  './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -47,7 +47,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match('./tronlink.html')))
+        .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
     );
     return;
   }
