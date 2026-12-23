@@ -1,8 +1,8 @@
 {
-  "name": "TronLink 钱包模拟器",
+  "name": "TronLink pro",
   "short_name": "TronLink",
-  "description": "安全、专业、高仿真的波场 TRON 钱包模拟器",
-  "start_url": "./tronlink.html",
+  "description": "安全、专业、波场 TRON 钱包",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
