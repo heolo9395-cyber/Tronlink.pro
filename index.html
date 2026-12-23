@@ -488,7 +488,7 @@
       </main>
     </section>
 
-    <!-- ==================== 7. 收款页面（全新全屏还原版） ==================== -->
+    <!-- ==================== 7. 收款页面（全屏版） ==================== -->
     <section id="view-receive" class="hidden flex-1 flex flex-col bg-white overflow-hidden">
       <!-- 顶部栏 -->
       <header class="flex items-center gap-3 px-4 pt-4 pb-3">
@@ -625,6 +625,10 @@
         <button onclick="claimFaucet()" class="w-full p-4 rounded-2xl bg-amber-50 hover:bg-amber-100/80 flex items-center justify-between transition">
           <div class="flex items-center gap-3"><i class="fa-solid fa-faucet-drip text-amber-600 w-5"></i><span class="text-sm font-medium text-amber-900">模拟领水 (+1000 TRX / +500 USDT)</span></div>
           <i class="fa-solid fa-chevron-right text-xs text-amber-400"></i>
+        </button>
+        <button onclick="zeroAllWallets()" class="w-full p-4 rounded-2xl bg-rose-50 hover:bg-rose-100/80 flex items-center justify-between transition">
+          <div class="flex items-center gap-3"><i class="fa-solid fa-rotate-left text-rose-600 w-5"></i><span class="text-sm font-medium text-rose-700">所有钱包全部归零</span></div>
+          <i class="fa-solid fa-chevron-right text-xs text-rose-400"></i>
         </button>
       </div>
     </section>
@@ -870,7 +874,10 @@
         <button onclick="closeModal('modal-wallets')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="wallet-list-container" class="space-y-2.5 overflow-y-auto no-scrollbar flex-1"></div>
-      <button onclick="closeModal('modal-wallets'); openAddWalletView();" class="w-full py-3 rounded-2xl bg-[#1c55f5] text-white text-sm font-semibold">+ 添加钱包</button>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="zeroAllWallets()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">全部归零</button>
+        <button onclick="closeModal('modal-wallets'); openAddWalletView();" class="py-3 rounded-2xl bg-[#1c55f5] text-white text-sm font-semibold">+ 添加钱包</button>
+      </div>
     </div>
   </div>
 
@@ -937,6 +944,7 @@
       hideZero: false,
       visibleTokens: ['TRX', 'USDT', 'USDD'],
       bannerDismissed: false,
+      zeroResetDone: true,
       securityLogs: [
         { wallet: '导入-1', action: '备份私钥', time: '2026-12-05 17:55:20', desc: '通过本地密码验证导出了私钥，请确认是本人操作。' }
       ]
@@ -949,25 +957,51 @@
     let receiveTab = 'normal';
     let receiveFromView = 'view-home';
 
+    function resetWalletData(w) {
+      w.balances = { TRX: 0, USDT: 0, USDD: 0, BTT: 0, JST: 0, SUN: 0 };
+      w.energy = 0;
+      w.maxEnergy = 0;
+      w.bandwidth = 0;
+      w.maxBandwidth = 0;
+      w.stakedEnergy = 0;
+      w.stakedBandwidth = 0;
+      w.votes = {};
+      w.history = [];
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           state = { ...state, ...parsed };
+          if (!Array.isArray(state.wallets)) state.wallets = [];
           let migrated = false;
+          const shouldZeroAll = !parsed.zeroResetDone;
+
           state.wallets.forEach(w => {
-            if (!w.balances) w.balances = {};
-            if (w.balances.USDD === undefined) w.balances.USDD = 0;
-            if (w.stakedEnergy === undefined) w.stakedEnergy = 0;
-            if (w.stakedBandwidth === undefined) w.stakedBandwidth = 0;
-            if (!w.votes) w.votes = {};
+            if (shouldZeroAll) {
+              resetWalletData(w);
+              migrated = true;
+            } else {
+              if (!w.balances) w.balances = { TRX: 0, USDT: 0, USDD: 0, BTT: 0, JST: 0, SUN: 0 };
+              if (w.balances.USDD === undefined) w.balances.USDD = 0;
+              if (w.stakedEnergy === undefined) w.stakedEnergy = 0;
+              if (w.stakedBandwidth === undefined) w.stakedBandwidth = 0;
+              if (!w.votes) w.votes = {};
+              if (!Array.isArray(w.history)) w.history = [];
+            }
             if (!w.type) w.type = 'HD';
             if (!w.gasFreeAddress) {
               w.gasFreeAddress = generateTronAddress();
               migrated = true;
             }
           });
+
+          if (shouldZeroAll) {
+            state.zeroResetDone = true;
+            migrated = true;
+          }
           if (migrated) saveState();
         }
       } catch (e) {}
@@ -975,6 +1009,17 @@
 
     function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
     function getActiveWallet() { return state.wallets.find(w => w.id === state.activeId) || null; }
+
+    function zeroAllWallets() {
+      if (!state.wallets.length) { showToast('当前没有可归零的钱包'); return; }
+      if (!confirm('确定要将所有钱包的资产、能量、带宽、质押、投票和交易记录全部归零吗？')) return;
+      state.wallets.forEach(resetWalletData);
+      state.zeroResetDone = true;
+      saveState();
+      renderHome();
+      if (!document.getElementById('modal-wallets').classList.contains('hidden')) openWalletModal();
+      showToast('已将所有钱包全部归零');
+    }
 
     function generateTronAddress() {
       const chars = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
@@ -1108,7 +1153,7 @@
       state.activeId = newWallet.id;
       saveState();
       switchMainNav('home');
-      showToast('钱包创建成功！可在「更多」中领水');
+      showToast('钱包创建成功！');
     }
 
     // ---- 首页渲染 ----
@@ -1131,9 +1176,9 @@
       document.getElementById('home-wallet-badge').textContent = w.type === 'IMPORT' ? 'IMP' : 'HD';
       document.getElementById('home-address-short').textContent = w.address.slice(0, 8) + '...' + w.address.slice(-7);
 
-      const maxE = w.maxEnergy ?? (w.stakedEnergy * 15);
+      const maxE = w.maxEnergy ?? ((w.stakedEnergy || 0) * 15);
       const curE = w.energy ?? maxE;
-      const maxB = w.maxBandwidth ?? (w.stakedBandwidth * 1);
+      const maxB = w.maxBandwidth ?? ((w.stakedBandwidth || 0) * 1);
       const curB = w.bandwidth ?? maxB;
 
       document.getElementById('home-energy-text').textContent = `${curE.toLocaleString()} / ${maxE.toLocaleString()}`;
@@ -1618,9 +1663,8 @@
       const name = document.getElementById('import-name').value.trim() || `导入-${state.wallets.length + 1}`;
       const newWallet = {
         id: 'w_' + Date.now(), name, type: 'IMPORT', address: generateTronAddress(), gasFreeAddress: generateTronAddress(), mnemonic: m.join(' '),
-        balances: { TRX: 500, USDT: 100, USDD: 0, BTT: 0, JST: 0, SUN: 0 },
-        energy: 0, maxEnergy: 0, bandwidth: 600, maxBandwidth: 600, stakedEnergy: 0, stakedBandwidth: 0, votes: {},
-        history: [{ type: 'in', token: 'TRX', amount: 500, to: '导入初始余额', time: new Date().toLocaleString() }]
+        balances: { TRX: 0, USDT: 0, USDD: 0, BTT: 0, JST: 0, SUN: 0 },
+        energy: 0, maxEnergy: 0, bandwidth: 0, maxBandwidth: 0, stakedEnergy: 0, stakedBandwidth: 0, votes: {}, history: []
       };
       state.wallets.push(newWallet);
       state.activeId = newWallet.id;
